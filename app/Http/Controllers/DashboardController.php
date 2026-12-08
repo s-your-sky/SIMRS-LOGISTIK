@@ -1,0 +1,147 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Delivery;
+use App\Models\GoodsReceipt;
+use App\Models\HospitalUnit;
+use App\Models\InventoryAlert;
+use App\Models\InventoryTransactionLine;
+use App\Models\Item;
+use App\Models\ItemBatch;
+use App\Models\ItemCategory;
+use App\Models\PurchaseOrder;
+use App\Models\Requisition;
+use App\Models\Warehouse;
+use App\Services\SmartInventoryService;
+use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
+use Illuminate\View\View;
+
+class DashboardController extends Controller
+{
+    public function __construct(public SmartInventoryService $smartInventory) {}
+
+    public function index(Request $request): View
+    {
+        $this->smartInventory->syncAlerts();
+
+        $warehouseId = $request->integer('warehouse_id') ?: null;
+        $categoryId = $request->integer('category_id') ?: null;
+        $stockFilter = $request->string('stock_status')->toString();
+
+        $warehouses = Warehouse::query()->where('is_active', true)->orderBy('id')->get();
+        $units = HospitalUnit::query()->where('is_active', true)->orderBy('unit_name')->get();
+        $categories = ItemCategory::query()->where('is_active', true)->orderBy('name')->get();
+
+        $selectedWarehouses = $warehouseId !== null
+            ? $warehouses->where('id', $warehouseId)
+            : $warehouses;
+
+        $itemsQuery = Item::query()->with(['category', 'baseUnit'])->where('status', 'active');
+        if ($categoryId !== null) {
+            $itemsQuery->where('category_id', $categoryId);
+        }
+        $items = $itemsQuery->get();
+
+        $stockCounts = [
+            'normal' => 0,
+            'reorder_alert' => 0,
+            'critical' => 0,
+            'out_of_stock' => 0,
+        ];
+        $evaluations = [];
+
+        foreach ($selectedWarehouses as $wh) {
+            foreach ($items as $item) {
+                $eval = $this->smartInventory->evaluateWarehouseItem($item, $wh);
+                $statusKey = $eval['stock_status'];
+                if (isset($stockCounts[$statusKey])) {
+                    $stockCounts[$statusKey]++;
+                }
+                if ($stockFilter === '' || $stockFilter === $statusKey) {
+                    $evaluations[] = $eval;
+                }
+            }
+        }
+
+        // Critical hospital units list
+        $criticalUnits = [];
+        foreach ($units as $unit) {
+            $unitRows = $this->smartInventory->evaluateUnitReplenishment($unit, $warehouseId);
+            foreach ($unitRows as $uRow) {
+                if ($uRow['status'] !== 'normal') {
+                    $criticalUnits[] = $uRow;
+                }
+            }
+        }
+
+        $analytics = $this->smartInventory->computeKpiAndAnalytics();
+
+        $nearExpiryCount = ItemBatch::query()
+            ->whereNotNull('expiry_date')
+            ->get()
+            ->filter(function (ItemBatch $b): bool {
+                $days = $b->daysUntilExpiry();
+
+                return $days !== null && $days >= 0 && $days <= 90;
+            })
+            ->count();
+
+        $expiredOrQuarantineCount = ItemBatch::query()
+            ->where(function ($q): void {
+                $q->whereIn('status', ['expired', 'quarantine'])
+                    ->orWhereDate('expiry_date', '<', Carbon::today());
+            })
+            ->count();
+
+        $activeAlerts = InventoryAlert::query()
+            ->with(['item', 'batch'])
+            ->whereIn('status', ['new', 'acknowledged', 'in_progress'])
+            ->orderByRaw("CASE priority WHEN 'critical' THEN 1 WHEN 'warning' THEN 2 WHEN 'attention' THEN 3 ELSE 4 END")
+            ->orderByDesc('triggered_at')
+            ->limit(10)
+            ->get();
+
+        // Last 7 days inbound vs outbound movement trend
+        $movementTrend = [];
+        for ($i = 6; $i >= 0; $i--) {
+            $day = Carbon::today()->subDays($i);
+            $inQty = (float) InventoryTransactionLine::query()
+                ->whereHas('transaction', fn ($q) => $q->whereDate('transaction_date', $day)->where('is_reversed', false))
+                ->sum('qty_in');
+            $outQty = (float) InventoryTransactionLine::query()
+                ->whereHas('transaction', fn ($q) => $q->whereDate('transaction_date', $day)->where('is_reversed', false))
+                ->sum('qty_out');
+
+            $movementTrend[] = [
+                'label' => $day->format('d M'),
+                'inbound' => round($inQty, 1),
+                'outbound' => round($outQty, 1),
+            ];
+        }
+
+        return view('dashboard.index', [
+            'warehouses' => $warehouses,
+            'categories' => $categories,
+            'selectedWarehouseId' => $warehouseId,
+            'selectedCategoryId' => $categoryId,
+            'selectedStockStatus' => $stockFilter,
+            'totalActiveItems' => Item::query()->where('status', 'active')->count(),
+            'totalInventoryValue' => $analytics['kpis']['total_inventory_value'],
+            'stockCounts' => $stockCounts,
+            'pendingApprovalsCount' => Requisition::query()->whereIn('status', ['submitted', 'waiting_approval'])->count(),
+            'unfulfilledRequisitionsCount' => Requisition::query()->whereIn('status', ['approved', 'processing', 'partially_fulfilled'])->count(),
+            'openPoCount' => PurchaseOrder::query()->whereIn('status', ['approved', 'ordered', 'partially_received', 'delayed'])->count(),
+            'unverifiedReceiptsCount' => GoodsReceipt::query()->where('status', 'draft')->count(),
+            'inTransitDeliveriesCount' => Delivery::query()->where('status', 'in_transit')->count(),
+            'nearExpiryCount' => $nearExpiryCount,
+            'expiredOrQuarantineCount' => $expiredOrQuarantineCount,
+            'criticalUnits' => $criticalUnits,
+            'activeAlerts' => $activeAlerts,
+            'evaluations' => array_slice($evaluations, 0, 12),
+            'movementTrend' => $movementTrend,
+            'kpis' => $analytics['kpis'],
+        ]);
+    }
+}
