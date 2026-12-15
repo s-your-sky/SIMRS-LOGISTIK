@@ -11,6 +11,9 @@
             .no-print { display: none !important; }
             main { padding: 0 !important; }
         }
+        @media (min-width: 1024px) {
+            #app-sidebar.is-collapsed { display: none !important; }
+        }
     </style>
 </head>
 <body class="h-full font-sans text-slate-800 antialiased bg-[#f4f6f9]">
@@ -30,9 +33,9 @@
     <!-- Dark Slate Sidebar -->
     <aside id="app-sidebar" class="no-print hidden lg:flex w-full lg:w-64 bg-[#1d2128] text-slate-300 flex-shrink-0 flex-col">
         <!-- Brand / User Profile Card -->
-        <div class="px-4 pt-5 pb-4 border-b border-white/10">
-            <a href="{{ route('dashboard') }}" class="flex items-center gap-3 px-2 py-2 rounded-2xl bg-white/5 border border-white/10">
-                <div class="w-9 h-9 rounded-xl bg-[#ff6b3d] flex items-center justify-center text-white font-extrabold text-sm shadow-sm">
+        <div class="px-4 pt-5 pb-4 border-b border-white/10 flex items-center justify-between gap-2">
+            <a href="{{ route('dashboard') }}" class="flex-1 flex items-center gap-3 px-2 py-2 rounded-2xl bg-white/5 border border-white/10 min-w-0">
+                <div class="w-9 h-9 rounded-xl bg-[#ff6b3d] flex items-center justify-center text-white font-extrabold text-sm shadow-sm flex-shrink-0">
                     RS
                 </div>
                 <div class="min-w-0">
@@ -40,6 +43,9 @@
                     <div class="text-[10px] text-slate-400 truncate">{{ $roleEnum?->label() ?? 'Smart Inventory' }}</div>
                 </div>
             </a>
+            <button type="button" onclick="toggleSidebar()" title="Sembunyikan Menu" class="p-2 rounded-xl bg-white/5 hover:bg-white/10 text-slate-400 hover:text-white transition cursor-pointer flex-shrink-0">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+            </button>
         </div>
 
         <nav class="flex-1 overflow-y-auto px-3 py-4 space-y-4 text-xs">
@@ -129,8 +135,9 @@
         <!-- Clean Top Header -->
         <header class="no-print bg-white/90 backdrop-blur border-b border-slate-200/80 px-6 py-3.5 flex flex-wrap items-center justify-between gap-4 sticky top-0 z-20">
             <div class="flex items-center gap-3">
-                <button type="button" onclick="document.getElementById('app-sidebar').classList.toggle('hidden')" class="lg:hidden px-3 py-1.5 rounded-full bg-[#f4f6f9] border border-slate-200 text-xs font-semibold text-slate-700 cursor-pointer">
-                    Menu
+                <button type="button" onclick="toggleSidebar()" title="Tampilkan / Sembunyikan Menu" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#f4f6f9] hover:bg-slate-200/70 border border-slate-200 text-xs font-semibold text-slate-700 transition cursor-pointer">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/></svg>
+                    <span>Menu</span>
                 </button>
                 <h1 class="text-lg font-bold text-slate-900 tracking-tight">@yield('header', 'Dashboard Logistik')</h1>
                 @hasSection('subheader')
@@ -208,5 +215,24 @@
         </main>
     </div>
 </div>
+<script>
+    (function () {
+        const sidebar = document.getElementById('app-sidebar');
+        if (sidebar && localStorage.getItem('simrs_sidebar_collapsed') === '1') {
+            sidebar.classList.add('is-collapsed');
+        }
+    })();
+
+    function toggleSidebar() {
+        const sidebar = document.getElementById('app-sidebar');
+        if (!sidebar) return;
+        if (window.innerWidth >= 1024) {
+            const collapsed = sidebar.classList.toggle('is-collapsed');
+            localStorage.setItem('simrs_sidebar_collapsed', collapsed ? '1' : '0');
+        } else {
+            sidebar.classList.toggle('hidden');
+        }
+    }
+</script>
 </body>
 </html>
