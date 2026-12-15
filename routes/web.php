@@ -28,7 +28,9 @@ Route::middleware('auth')->group(function (): void {
 
     // 2. Master Data
     Route::prefix('master')->name('master.')->group(function (): void {
-        Route::get('/items', [MasterDataController::class, 'items'])->name('items');
+        Route::get('/items', [MasterDataController::class, 'items'])
+            ->middleware('role:admin,kepala_logistik,petugas_gudang,petugas_pengadaan,manajemen,auditor')
+            ->name('items');
         Route::post('/items', [MasterDataController::class, 'storeItem'])
             ->middleware('role:admin,kepala_logistik')
             ->name('items.store');
@@ -36,7 +38,9 @@ Route::middleware('auth')->group(function (): void {
             ->middleware('role:admin,kepala_logistik')
             ->name('items.toggle');
 
-        Route::get('/categories-units', [MasterDataController::class, 'categoriesAndUnits'])->name('categories-units');
+        Route::get('/categories-units', [MasterDataController::class, 'categoriesAndUnits'])
+            ->middleware('role:admin,kepala_logistik,manajemen,auditor')
+            ->name('categories-units');
         Route::post('/categories', [MasterDataController::class, 'storeCategory'])
             ->middleware('role:admin,kepala_logistik')
             ->name('categories.store');
@@ -44,12 +48,16 @@ Route::middleware('auth')->group(function (): void {
             ->middleware('role:admin,kepala_logistik')
             ->name('units.store');
 
-        Route::get('/suppliers', [MasterDataController::class, 'suppliers'])->name('suppliers');
+        Route::get('/suppliers', [MasterDataController::class, 'suppliers'])
+            ->middleware('role:admin,kepala_logistik,petugas_pengadaan,manajemen,auditor')
+            ->name('suppliers');
         Route::post('/suppliers', [MasterDataController::class, 'storeSupplier'])
             ->middleware('role:admin,kepala_logistik,petugas_pengadaan')
             ->name('suppliers.store');
 
-        Route::get('/warehouses', [MasterDataController::class, 'warehouses'])->name('warehouses');
+        Route::get('/warehouses', [MasterDataController::class, 'warehouses'])
+            ->middleware('role:admin,kepala_logistik,petugas_gudang,manajemen,auditor')
+            ->name('warehouses');
         Route::post('/warehouses', [MasterDataController::class, 'storeWarehouse'])
             ->middleware('role:admin,kepala_logistik')
             ->name('warehouses.store');
@@ -57,17 +65,23 @@ Route::middleware('auth')->group(function (): void {
             ->middleware('role:admin,kepala_logistik')
             ->name('warehouse-locations.store');
 
-        Route::get('/hospital-units', [MasterDataController::class, 'hospitalUnits'])->name('hospital-units');
+        Route::get('/hospital-units', [MasterDataController::class, 'hospitalUnits'])
+            ->middleware('role:admin,kepala_logistik,manajemen,auditor')
+            ->name('hospital-units');
         Route::post('/hospital-units', [MasterDataController::class, 'storeHospitalUnit'])
             ->middleware('role:admin,kepala_logistik')
             ->name('hospital-units.store');
 
-        Route::get('/parameters', [MasterDataController::class, 'parameters'])->name('parameters');
+        Route::get('/parameters', [MasterDataController::class, 'parameters'])
+            ->middleware('role:admin,kepala_logistik,petugas_pengadaan,manajemen,auditor')
+            ->name('parameters');
         Route::post('/parameters', [MasterDataController::class, 'storeParameter'])
             ->middleware('role:admin,kepala_logistik')
             ->name('parameters.store');
 
-        Route::get('/prices', [MasterDataController::class, 'prices'])->name('prices');
+        Route::get('/prices', [MasterDataController::class, 'prices'])
+            ->middleware('role:admin,kepala_logistik,petugas_pengadaan,manajemen,auditor')
+            ->name('prices');
         Route::post('/prices/{item}/update', [MasterDataController::class, 'updatePrice'])
             ->middleware('role:admin,kepala_logistik,petugas_pengadaan')
             ->name('prices.update');
@@ -105,7 +119,7 @@ Route::middleware('auth')->group(function (): void {
         ->name('returns.complete');
 
     // 4. Pengadaan & Penerimaan
-    Route::prefix('procurement')->name('procurement.')->group(function (): void {
+    Route::prefix('procurement')->name('procurement.')->middleware('role:admin,kepala_logistik,petugas_pengadaan,manajemen,auditor')->group(function (): void {
         Route::get('/planning', [ProcurementReceiptController::class, 'planning'])->name('planning');
         Route::post('/planning/generate-pr', [ProcurementReceiptController::class, 'generatePrFromRecommendations'])
             ->middleware('role:admin,kepala_logistik,petugas_pengadaan')
@@ -128,7 +142,9 @@ Route::middleware('auth')->group(function (): void {
             ->name('pos.followup');
     });
 
-    Route::get('/receipts', [ProcurementReceiptController::class, 'receipts'])->name('receipts.index');
+    Route::get('/receipts', [ProcurementReceiptController::class, 'receipts'])
+        ->middleware('role:admin,kepala_logistik,petugas_gudang,manajemen,auditor')
+        ->name('receipts.index');
     Route::post('/receipts', [ProcurementReceiptController::class, 'storeReceipt'])
         ->middleware('role:admin,kepala_logistik,petugas_gudang')
         ->name('receipts.store');
@@ -137,7 +153,7 @@ Route::middleware('auth')->group(function (): void {
         ->name('receipts.verify');
 
     // 5. Manajemen Gudang & Stok Unit
-    Route::prefix('warehouse')->name('warehouse.')->group(function (): void {
+    Route::prefix('warehouse')->name('warehouse.')->middleware('role:admin,kepala_logistik,petugas_gudang,manajemen,auditor')->group(function (): void {
         Route::get('/stocks', [WarehouseStockController::class, 'stocks'])->name('stocks');
         Route::get('/stock-cards', [WarehouseStockController::class, 'stockCards'])->name('stock-cards');
         Route::post('/transactions/{transaction}/reverse', [WarehouseStockController::class, 'reverseTransaction'])
@@ -183,31 +199,54 @@ Route::middleware('auth')->group(function (): void {
             ->middleware('role:admin,kepala_logistik,petugas_gudang')
             ->name('batches.quarantine');
 
-        Route::get('/fraud', [MonitoringAnalyticsController::class, 'fraudMonitor'])->name('fraud');
+        Route::get('/fraud', [MonitoringAnalyticsController::class, 'fraudMonitor'])
+            ->middleware('role:admin,kepala_logistik,manajemen,auditor')
+            ->name('fraud');
     });
 
-    Route::get('/reports', [MonitoringAnalyticsController::class, 'reports'])->name('reports.index');
-    Route::get('/reports/export-csv', [MonitoringAnalyticsController::class, 'exportCsv'])->name('reports.export-csv');
+    Route::get('/reports', [MonitoringAnalyticsController::class, 'reports'])
+        ->middleware('role:admin,kepala_logistik,petugas_pengadaan,petugas_gudang,manajemen,auditor')
+        ->name('reports.index');
+    Route::get('/reports/export-csv', [MonitoringAnalyticsController::class, 'exportCsv'])
+        ->middleware('role:admin,kepala_logistik,petugas_pengadaan,petugas_gudang,manajemen,auditor')
+        ->name('reports.export-csv');
     Route::get('/reports/export-flow-csv', [MonitoringAnalyticsController::class, 'exportFlowCsv'])->name('reports.export-flow-csv');
-    Route::get('/reports/financial', [MonitoringAnalyticsController::class, 'financialReport'])->name('reports.financial');
-    Route::get('/reports/export-financial-csv', [MonitoringAnalyticsController::class, 'exportFinancialCsv'])->name('reports.export-financial-csv');
-    Route::get('/analytics', [MonitoringAnalyticsController::class, 'analytics'])->name('analytics.index');
+    Route::get('/reports/financial', [MonitoringAnalyticsController::class, 'financialReport'])
+        ->middleware('role:admin,kepala_logistik,petugas_pengadaan,manajemen,auditor')
+        ->name('reports.financial');
+    Route::get('/reports/export-financial-csv', [MonitoringAnalyticsController::class, 'exportFinancialCsv'])
+        ->middleware('role:admin,kepala_logistik,petugas_pengadaan,manajemen,auditor')
+        ->name('reports.export-financial-csv');
+    Route::get('/analytics', [MonitoringAnalyticsController::class, 'analytics'])
+        ->middleware('role:admin,kepala_logistik,manajemen,auditor')
+        ->name('analytics.index');
 
-    Route::get('/integrations/simrs', [IntegrationController::class, 'simrs'])->name('integrations.simrs');
-    Route::get('/api/v1/sync/stocks', [IntegrationController::class, 'syncStocks'])->name('api.sync.stocks');
-    Route::get('/api/v1/sync/transactions', [IntegrationController::class, 'syncTransactions'])->name('api.sync.transactions');
+    Route::get('/integrations/simrs', [IntegrationController::class, 'simrs'])
+        ->middleware('role:admin,kepala_logistik,manajemen,auditor')
+        ->name('integrations.simrs');
+    Route::get('/api/v1/sync/stocks', [IntegrationController::class, 'syncStocks'])
+        ->middleware('role:admin,kepala_logistik,manajemen,auditor')
+        ->name('api.sync.stocks');
+    Route::get('/api/v1/sync/transactions', [IntegrationController::class, 'syncTransactions'])
+        ->middleware('role:admin,kepala_logistik,manajemen,auditor')
+        ->name('api.sync.transactions');
 
     // Asisten AI (Ollama)
     Route::get('/ai-assistant', [AiAssistantController::class, 'index'])->name('ai.index');
     Route::post('/ai-assistant/parse', [AiAssistantController::class, 'parse'])->name('ai.parse');
+    Route::post('/ai-assistant/chat', [AiAssistantController::class, 'chatJson'])->name('ai.chat');
     Route::post('/ai-assistant/execute', [AiAssistantController::class, 'execute'])->name('ai.execute');
 
-    Route::get('/settings', [SettingsController::class, 'index'])->name('settings.index');
+    Route::get('/settings', [SettingsController::class, 'index'])
+        ->middleware('role:admin,kepala_logistik,manajemen,auditor')
+        ->name('settings.index');
     Route::post('/settings', [SettingsController::class, 'updateSettings'])
         ->middleware('role:admin,kepala_logistik')
         ->name('settings.update');
     Route::post('/settings/users/{user}/role', [SettingsController::class, 'updateUserRole'])
         ->middleware('role:admin')
         ->name('settings.users.role');
-    Route::get('/settings/audit-logs', [SettingsController::class, 'auditLogs'])->name('settings.audit-logs');
+    Route::get('/settings/audit-logs', [SettingsController::class, 'auditLogs'])
+        ->middleware('role:admin,kepala_logistik,manajemen,auditor')
+        ->name('settings.audit-logs');
 });

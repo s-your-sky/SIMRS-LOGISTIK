@@ -107,23 +107,61 @@ class DashboardController extends Controller
             ->limit(10)
             ->get();
 
-        // Last 7 days inbound vs outbound movement trend
+        // Inbound vs outbound movement trend (7d, 30d, or 90d / 3 months)
+        $period = $request->string('period')->toString() ?: '90d';
         $movementTrend = [];
-        for ($i = 6; $i >= 0; $i--) {
-            $day = Carbon::today()->subDays($i);
-            $inQty = (float) InventoryTransactionLine::query()
-                ->whereHas('transaction', fn ($q) => $q->whereDate('transaction_date', $day)->where('is_reversed', false))
-                ->sum('qty_in');
-            $outQty = (float) InventoryTransactionLine::query()
-                ->whereHas('transaction', fn ($q) => $q->whereDate('transaction_date', $day)->where('is_reversed', false))
-                ->sum('qty_out');
 
-            $movementTrend[] = [
-                'label' => $day->format('d M'),
-                'inbound' => round($inQty, 1),
-                'outbound' => round($outQty, 1),
-            ];
+        if ($period === '90d') {
+            for ($m = 2; $m >= 0; $m--) {
+                $monthStart = Carbon::today()->subMonths($m)->startOfMonth();
+                $monthEnd = Carbon::today()->subMonths($m)->endOfMonth();
+                $inQty = (float) InventoryTransactionLine::query()
+                    ->whereHas('transaction', fn ($q) => $q->whereBetween('transaction_date', [$monthStart, $monthEnd])->where('is_reversed', false))
+                    ->sum('qty_in');
+                $outQty = (float) InventoryTransactionLine::query()
+                    ->whereHas('transaction', fn ($q) => $q->whereBetween('transaction_date', [$monthStart, $monthEnd])->where('is_reversed', false))
+                    ->sum('qty_out');
+
+                $movementTrend[] = [
+                    'label' => $monthStart->format('M Y'),
+                    'inbound' => round($inQty, 1),
+                    'outbound' => round($outQty, 1),
+                ];
+            }
+        } else {
+            $daysCount = $period === '30d' ? 10 : 6;
+            for ($i = $daysCount; $i >= 0; $i--) {
+                $day = Carbon::today()->subDays($i);
+                $inQty = (float) InventoryTransactionLine::query()
+                    ->whereHas('transaction', fn ($q) => $q->whereDate('transaction_date', $day)->where('is_reversed', false))
+                    ->sum('qty_in');
+                $outQty = (float) InventoryTransactionLine::query()
+                    ->whereHas('transaction', fn ($q) => $q->whereDate('transaction_date', $day)->where('is_reversed', false))
+                    ->sum('qty_out');
+
+                $movementTrend[] = [
+                    'label' => $day->format('d M'),
+                    'inbound' => round($inQty, 1),
+                    'outbound' => round($outQty, 1),
+                ];
+            }
         }
+
+        // Dana Keluar (3 Bulan Terakhir) untuk tampilan Admin/Manajemen
+        $since90d = Carbon::now()->subDays(90);
+        $danaKeluarPo = (float) PurchaseOrder::query()
+            ->where('order_date', '>=', $since90d->toDateString())
+            ->whereNotIn('status', ['cancelled', 'draft'])
+            ->sum('total_amount');
+
+        $outLines90d = InventoryTransactionLine::query()
+            ->with('item')
+            ->where('qty_out', '>', 0)
+            ->whereHas('transaction', fn ($q) => $q->where('transaction_date', '>=', $since90d)->where('is_reversed', false))
+            ->get();
+
+        $danaKeluarStok = (float) $outLines90d->sum(fn ($l): float => $l->qty_out * ((float) ($l->unit_cost > 0 ? $l->unit_cost : ($l->item?->standard_cost ?? 0))));
+        $totalDanaKeluar = round($danaKeluarPo + $danaKeluarStok, 2);
 
         $flowFilter = $request->string('flow_filter')->toString() ?: 'all';
 
@@ -181,6 +219,10 @@ class DashboardController extends Controller
             'unitNames' => $units->pluck('unit_name', 'id'),
             'workspace' => $workspace,
             'chatChannel' => $chatChannel,
+            'period' => $period,
+            'danaKeluarPo' => round($danaKeluarPo, 2),
+            'danaKeluarStok' => round($danaKeluarStok, 2),
+            'totalDanaKeluar' => $totalDanaKeluar,
         ]);
     }
 }

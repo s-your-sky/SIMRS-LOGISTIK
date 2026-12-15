@@ -118,11 +118,20 @@ DAFTAR UNIT / DIVISI RS:
 DAFTAR GUDANG:
 {$warehouseContext}
 
+PANDUAN FITUR SIMRS LOGISTIK (untuk menjawab pertanyaan "cara menggunakan..."):
+- Permintaan Unit (/requisitions): Unit mengajukan permintaan → Admin/Ka.Unit/Ka.Logistik melakukan ACC → Gudang melakukan Picking FEFO di Distribusi FEFO (/distributions) → Unit klik Konfirmasi Terima.
+- Pengadaan & PR (/procurement/planning, /procurement/prs, /procurement/pos): Cek item ≤ ROP → Buat PR → ACC Kepala Logistik → Konversi ke PO → Verifikasi Penerimaan Barang (GR) di /receipts.
+- Stok Opname (/warehouse/opnames): Hitung fisik gudang → jika ada selisih, buat Stock Adjustment → wajib ACC Kepala Logistik.
+- Master Harga Beli (/master/prices): Update harga beli & supplier; kenaikan ≥ 15% memicu alert anomali.
+- Laporan & Export CSV (/reports, /reports/financial, Dashboard Export CSV): Unduh laporan stok divisi (Farmasi, Rawat Inap, IGD, Gizi, CSSD), laporan keuangan, dan alur logistik dalam CSV/PDF.
+- Anti-Fraud (/monitoring/fraud): Ledger terkunci (koreksi hanya via Reversal), melacak siapa yang mengambil/mengubah stok.
+
 ATURAN OUTPUT (WAJIB JSON VALID):
 Kembalikan hanya JSON dengan struktur persis berikut:
 {
-  "action": "check_stock" | "create_requisition" | "create_pr" | "record_consumption" | "create_receipt_draft",
-  "reply": "jawaban ringkas & jelas dalam Bahasa Indonesia untuk operator",
+  "action": "guide" | "check_stock" | "create_requisition" | "create_pr" | "record_consumption" | "create_receipt_draft",
+  "guide_key": "requisition" | "opname" | "procurement" | "reports" | "prices" | "fraud" | null,
+  "reply": "jawaban ringkas, ramah & langkah-langkah jelas dalam Bahasa Indonesia untuk operator",
   "unit_code": "kode unit misal UNT-IGD (jika relevan, atau null)",
   "warehouse_code": "kode gudang misal GDG-UTM (default GDG-UTM)",
   "urgency": "normal" | "urgent" | "emergency",
@@ -137,6 +146,7 @@ Kembalikan hanya JSON dengan struktur persis berikut:
 }
 
 Panduan pemilihan action:
+- "guide": jika user bertanya cara menggunakan website/fitur (contoh: "cara pesan barang", "bagaimana stok opname?", "cara export laporan").
 - "check_stock": jika user hanya bertanya stok, barang hampir habis, atau cek ketersediaan.
 - "create_requisition": jika user ingin memesan / minta barang dari gudang ke unit/divisi (contoh: "pesan 10 box masker untuk IGD").
 - "create_pr": jika user ingin membuat Purchase Requisition / pengadaan ke supplier (contoh: "buat PR sarung tangan 50 box").
@@ -197,6 +207,7 @@ PROMPT;
                 'reply' => (string) ($decoded['reply'] ?? 'Permintaan berhasil dianalisis.'),
                 'action' => (string) ($decoded['action'] ?? 'check_stock'),
                 'payload' => [
+                    'guide_key' => $decoded['guide_key'] ?? null,
                     'unit_code' => $decoded['unit_code'] ?? null,
                     'warehouse_code' => $decoded['warehouse_code'] ?? 'GDG-UTM',
                     'urgency' => $decoded['urgency'] ?? 'normal',

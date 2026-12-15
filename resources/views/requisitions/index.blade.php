@@ -10,29 +10,40 @@
     $user = auth()->user();
     $canOperateUnit = $user?->roleEnum()->canOperateUnit() ?? false;
     $canApprove = $user?->roleEnum()->canApproveRequisition() ?? false;
+    $isUnitLocked = ($user?->hospital_unit_id !== null) && ! ($user?->can_access_all_locations ?? false);
+    $canSeeWarehouse = ($user?->can_access_all_locations ?? false) || ($user?->roleEnum()->canManageWarehouse() ?? false);
 @endphp
 
 @if($canOperateUnit)
 <div class="bg-white rounded-2xl border border-slate-200 p-5">
-    <h2 class="text-sm font-bold text-slate-900 mb-3">+ Ajukan Permintaan Barang Unit ke Gudang</h2>
+    <h2 class="text-sm font-bold text-slate-900 mb-3">+ Ajukan Permintaan Barang Unit</h2>
     <form method="POST" action="{{ route('requisitions.store') }}" class="grid grid-cols-1 md:grid-cols-6 gap-3 text-xs items-end">
         @csrf
         <div>
             <label class="font-semibold block mb-1">Unit Pemohon *</label>
-            <select name="requesting_unit_id" required class="w-full rounded-lg border border-slate-300 px-3 py-1.5 bg-white">
-                @foreach($units as $u)
-                    <option value="{{ $u->id }}" @selected($user?->hospital_unit_id === $u->id)>{{ $u->unit_name }}</option>
-                @endforeach
-            </select>
+            @if($isUnitLocked)
+                <input type="hidden" name="requesting_unit_id" value="{{ $user->hospital_unit_id }}">
+                <div class="w-full rounded-lg border border-slate-200 bg-slate-100 px-3 py-1.5 font-bold text-slate-700 truncate">
+                    {{ $user->hospitalUnit?->unit_name ?? 'Unit Terkunci' }}
+                </div>
+            @else
+                <select name="requesting_unit_id" required class="w-full rounded-lg border border-slate-300 px-3 py-1.5 bg-white">
+                    @foreach($units as $u)
+                        <option value="{{ $u->id }}" @selected($user?->hospital_unit_id === $u->id)>{{ $u->unit_name }}</option>
+                    @endforeach
+                </select>
+            @endif
         </div>
-        <div>
-            <label class="font-semibold block mb-1">Gudang Tujuan *</label>
-            <select name="warehouse_id" required class="w-full rounded-lg border border-slate-300 px-3 py-1.5 bg-white">
-                @foreach($warehouses as $wh)
-                    <option value="{{ $wh->id }}">{{ $wh->name }}</option>
-                @endforeach
-            </select>
-        </div>
+        @if($canSeeWarehouse)
+            <div>
+                <label class="font-semibold block mb-1">Gudang Tujuan *</label>
+                <select name="warehouse_id" required class="w-full rounded-lg border border-slate-300 px-3 py-1.5 bg-white">
+                    @foreach($warehouses as $wh)
+                        <option value="{{ $wh->id }}">{{ $wh->name }}</option>
+                    @endforeach
+                </select>
+            </div>
+        @endif
         <div class="md:col-span-2">
             <label class="font-semibold block mb-1">Barang *</label>
             <select name="item_id" required class="w-full rounded-lg border border-slate-300 px-3 py-1.5 bg-white">
@@ -83,7 +94,9 @@
                 <div class="flex flex-wrap items-center justify-between gap-2">
                     <div class="flex flex-wrap items-center gap-2">
                         <span class="font-mono text-sm font-bold text-slate-900">{{ $req->requisition_no }}</span>
-                        <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-indigo-50 text-indigo-800">{{ $req->requestingUnit?->unit_name }} → {{ $req->warehouse?->name }}</span>
+                        <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-indigo-50 text-indigo-800">
+                            {{ $req->requestingUnit?->unit_name }}@if($canSeeWarehouse) → {{ $req->warehouse?->name }}@endif
+                        </span>
                         @if($req->urgency !== 'normal')
                             <span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase bg-rose-100 text-rose-700">{{ $req->urgency }}</span>
                         @endif

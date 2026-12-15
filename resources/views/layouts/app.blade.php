@@ -14,6 +14,15 @@
         @media (min-width: 1024px) {
             #app-sidebar.is-collapsed { display: none !important; }
         }
+        .ai-tour-highlight {
+            position: relative !important;
+            z-index: 60 !important;
+            outline: 4px solid #ff6b3d !important;
+            outline-offset: 4px !important;
+            border-radius: 1rem !important;
+            box-shadow: 0 0 0 9999px rgba(15, 23, 42, 0.48) !important;
+            background-color: #ffffff;
+        }
     </style>
 </head>
 <body class="h-full font-sans text-slate-800 antialiased bg-[#f4f6f9]">
@@ -48,89 +57,120 @@
             </button>
         </div>
 
+        @php
+            $roleVal = $roleEnum?->value ?? '';
+            $hasFullMenu = in_array($roleVal, ['admin', 'kepala_logistik', 'auditor', 'manajemen'], true);
+            $isUnitRole = in_array($roleVal, ['petugas_unit', 'kepala_unit'], true);
+            $isWarehouseRole = $roleVal === 'petugas_gudang';
+            $isProcurementRole = $roleVal === 'petugas_pengadaan';
+        @endphp
+
         <nav class="flex-1 overflow-y-auto px-3 py-4 space-y-4 text-xs">
             <!-- Overview -->
             <div class="space-y-1">
                 <div class="px-3 text-[10px] font-semibold uppercase tracking-wider text-slate-500">Utama</div>
                 <a href="{{ route('dashboard') }}" class="flex items-center justify-between px-3 py-2.5 rounded-full font-medium transition {{ request()->routeIs('dashboard') ? 'bg-[#ff6b3d] text-white shadow-md shadow-orange-500/20' : 'text-slate-300 hover:bg-white/5 hover:text-white' }}">
                     <span>Dashboard</span>
-                    @if($criticalAlertCount > 0)
+                    @if($criticalAlertCount > 0 && ! $isUnitRole)
                         <span class="px-2 py-0.5 text-[10px] rounded-full bg-rose-500 text-white font-bold">{{ $criticalAlertCount }}</span>
                     @endif
                 </a>
-                <a href="{{ route('monitoring.alerts') }}" class="flex items-center justify-between px-3 py-2 rounded-full font-medium transition {{ request()->routeIs('monitoring.alerts*') ? 'bg-[#ff6b3d] text-white shadow-md shadow-orange-500/20' : 'text-slate-300 hover:bg-white/5 hover:text-white' }}">
-                    <span>Alerts &amp; ROP</span>
-                    @if($activeAlertCount > 0)
-                        <span class="px-2 py-0.5 text-[10px] rounded-full {{ request()->routeIs('monitoring.alerts*') ? 'bg-white text-[#ff6b3d]' : 'bg-rose-500/20 text-rose-300' }} font-bold">{{ $activeAlertCount }}</span>
-                    @endif
-                </a>
-                <a href="{{ route('ai.index') }}" class="flex items-center justify-between px-3 py-2 rounded-full font-medium transition {{ request()->routeIs('ai.*') ? 'bg-[#ff6b3d] text-white shadow-md shadow-orange-500/20' : 'text-slate-300 hover:bg-white/5 hover:text-white' }}">
-                    <span>Asisten AI (Ollama)</span>
-                    <span class="px-2 py-0.5 text-[9px] rounded-full bg-emerald-500/20 text-emerald-300 font-bold">LLM</span>
-                </a>
+                @if(! $isUnitRole)
+                    <a href="{{ route('monitoring.alerts') }}" class="flex items-center justify-between px-3 py-2 rounded-full font-medium transition {{ request()->routeIs('monitoring.alerts*') ? 'bg-[#ff6b3d] text-white shadow-md shadow-orange-500/20' : 'text-slate-300 hover:bg-white/5 hover:text-white' }}">
+                        <span>Alerts &amp; ROP</span>
+                        @if($activeAlertCount > 0)
+                            <span class="px-2 py-0.5 text-[10px] rounded-full {{ request()->routeIs('monitoring.alerts*') ? 'bg-white text-[#ff6b3d]' : 'bg-rose-500/20 text-rose-300' }} font-bold">{{ $activeAlertCount }}</span>
+                        @endif
+                    </a>
+                @endif
             </div>
 
-            <!-- Operasional -->
-            <div class="space-y-1">
-                <div class="px-3 text-[10px] font-semibold uppercase tracking-wider text-slate-500">Operasional</div>
-                <a href="{{ route('requisitions.index') }}" class="flex items-center justify-between px-3 py-2 rounded-full transition {{ request()->routeIs('requisitions.*') ? 'bg-[#ff6b3d] text-white font-medium shadow-md shadow-orange-500/20' : 'text-slate-300 hover:bg-white/5 hover:text-white' }}">
-                    <span>Permintaan Unit</span>
-                    @if($pendingReqCount > 0)
-                        <span class="px-2 py-0.5 text-[10px] rounded-full bg-amber-400 text-slate-950 font-bold">{{ $pendingReqCount }}</span>
+            <!-- Operasional Unit & Distribusi -->
+            @if($hasFullMenu || $isUnitRole || $isWarehouseRole)
+                <div class="space-y-1">
+                    <div class="px-3 text-[10px] font-semibold uppercase tracking-wider text-slate-500">Operasional</div>
+                    <a href="{{ route('requisitions.index') }}" class="flex items-center justify-between px-3 py-2 rounded-full transition {{ request()->routeIs('requisitions.*') ? 'bg-[#ff6b3d] text-white font-medium shadow-md shadow-orange-500/20' : 'text-slate-300 hover:bg-white/5 hover:text-white' }}">
+                        <span>Permintaan Unit</span>
+                        @if($pendingReqCount > 0)
+                            <span class="px-2 py-0.5 text-[10px] rounded-full bg-amber-400 text-slate-950 font-bold">{{ $pendingReqCount }}</span>
+                        @endif
+                    </a>
+                    <a href="{{ route('distributions.index') }}" class="flex items-center justify-between px-3 py-2 rounded-full transition {{ request()->routeIs('distributions.*') ? 'bg-[#ff6b3d] text-white font-medium shadow-md shadow-orange-500/20' : 'text-slate-300 hover:bg-white/5 hover:text-white' }}">
+                        <span>{{ $isUnitRole ? 'Penerimaan Unit' : 'Distribusi FEFO' }}</span>
+                        @if($inTransitCount > 0)
+                            <span class="px-2 py-0.5 text-[10px] rounded-full bg-sky-400 text-slate-950 font-bold">{{ $inTransitCount }}</span>
+                        @endif
+                    </a>
+                    <a href="{{ route('returns.index') }}" class="block px-3 py-2 rounded-full transition {{ request()->routeIs('returns.*') ? 'bg-[#ff6b3d] text-white font-medium shadow-md shadow-orange-500/20' : 'text-slate-300 hover:bg-white/5 hover:text-white' }}">Retur Barang</a>
+                    @if($hasFullMenu || $isUnitRole)
+                        <a href="{{ route('unit-stocks.index') }}" class="block px-3 py-2 rounded-full transition {{ request()->routeIs('unit-stocks.index') ? 'bg-[#ff6b3d] text-white font-medium shadow-md shadow-orange-500/20' : 'text-slate-300 hover:bg-white/5 hover:text-white' }}">{{ $isUnitRole ? 'Stok Unit Saya' : 'Stok Divisi / Unit' }}</a>
+                        <a href="{{ route('unit-stocks.consumptions') }}" class="block px-3 py-2 rounded-full transition {{ request()->routeIs('unit-stocks.consumptions*') ? 'bg-[#ff6b3d] text-white font-medium shadow-md shadow-orange-500/20' : 'text-slate-300 hover:bg-white/5 hover:text-white' }}">Pemakaian Unit</a>
                     @endif
-                </a>
-                <a href="{{ route('distributions.index') }}" class="flex items-center justify-between px-3 py-2 rounded-full transition {{ request()->routeIs('distributions.*') ? 'bg-[#ff6b3d] text-white font-medium shadow-md shadow-orange-500/20' : 'text-slate-300 hover:bg-white/5 hover:text-white' }}">
-                    <span>Distribusi FEFO</span>
-                    @if($inTransitCount > 0)
-                        <span class="px-2 py-0.5 text-[10px] rounded-full bg-sky-400 text-slate-950 font-bold">{{ $inTransitCount }}</span>
-                    @endif
-                </a>
-                <a href="{{ route('returns.index') }}" class="block px-3 py-2 rounded-full transition {{ request()->routeIs('returns.*') ? 'bg-[#ff6b3d] text-white font-medium shadow-md shadow-orange-500/20' : 'text-slate-300 hover:bg-white/5 hover:text-white' }}">Retur Barang</a>
-                <a href="{{ route('unit-stocks.index') }}" class="block px-3 py-2 rounded-full transition {{ request()->routeIs('unit-stocks.index') ? 'bg-[#ff6b3d] text-white font-medium shadow-md shadow-orange-500/20' : 'text-slate-300 hover:bg-white/5 hover:text-white' }}">Stok Divisi / Unit</a>
-                <a href="{{ route('unit-stocks.consumptions') }}" class="block px-3 py-2 rounded-full transition {{ request()->routeIs('unit-stocks.consumptions*') ? 'bg-[#ff6b3d] text-white font-medium shadow-md shadow-orange-500/20' : 'text-slate-300 hover:bg-white/5 hover:text-white' }}">Pemakaian Unit</a>
-            </div>
+                </div>
+            @endif
 
-            <!-- Pengadaan & Gudang -->
-            <div class="space-y-1">
-                <div class="px-3 text-[10px] font-semibold uppercase tracking-wider text-slate-500">Pengadaan &amp; Gudang</div>
-                <a href="{{ route('procurement.planning') }}" class="block px-3 py-2 rounded-full transition {{ request()->routeIs('procurement.planning*') ? 'bg-[#ff6b3d] text-white font-medium shadow-md shadow-orange-500/20' : 'text-slate-300 hover:bg-white/5 hover:text-white' }}">Perencanaan ROP</a>
-                <a href="{{ route('procurement.prs') }}" class="block px-3 py-2 rounded-full transition {{ request()->routeIs('procurement.prs*') ? 'bg-[#ff6b3d] text-white font-medium shadow-md shadow-orange-500/20' : 'text-slate-300 hover:bg-white/5 hover:text-white' }}">Purchase Requisition</a>
-                <a href="{{ route('procurement.pos') }}" class="block px-3 py-2 rounded-full transition {{ request()->routeIs('procurement.pos*') ? 'bg-[#ff6b3d] text-white font-medium shadow-md shadow-orange-500/20' : 'text-slate-300 hover:bg-white/5 hover:text-white' }}">Purchase Order</a>
-                <a href="{{ route('receipts.index') }}" class="block px-3 py-2 rounded-full transition {{ request()->routeIs('receipts.*') ? 'bg-[#ff6b3d] text-white font-medium shadow-md shadow-orange-500/20' : 'text-slate-300 hover:bg-white/5 hover:text-white' }}">Penerimaan (GR)</a>
-                <a href="{{ route('warehouse.stocks') }}" class="block px-3 py-2 rounded-full transition {{ request()->routeIs('warehouse.stocks') ? 'bg-[#ff6b3d] text-white font-medium shadow-md shadow-orange-500/20' : 'text-slate-300 hover:bg-white/5 hover:text-white' }}">Stok Gudang</a>
-                <a href="{{ route('warehouse.stock-cards') }}" class="block px-3 py-2 rounded-full transition {{ request()->routeIs('warehouse.stock-cards*') ? 'bg-[#ff6b3d] text-white font-medium shadow-md shadow-orange-500/20' : 'text-slate-300 hover:bg-white/5 hover:text-white' }}">Kartu Stok</a>
-                <a href="{{ route('warehouse.transfers') }}" class="block px-3 py-2 rounded-full transition {{ request()->routeIs('warehouse.transfers*') ? 'bg-[#ff6b3d] text-white font-medium shadow-md shadow-orange-500/20' : 'text-slate-300 hover:bg-white/5 hover:text-white' }}">Mutasi Gudang</a>
-                <a href="{{ route('warehouse.opnames') }}" class="block px-3 py-2 rounded-full transition {{ request()->routeIs('warehouse.opnames*') ? 'bg-[#ff6b3d] text-white font-medium shadow-md shadow-orange-500/20' : 'text-slate-300 hover:bg-white/5 hover:text-white' }}">Stok Opname</a>
-                <a href="{{ route('monitoring.batches') }}" class="block px-3 py-2 rounded-full transition {{ request()->routeIs('monitoring.batches*') ? 'bg-[#ff6b3d] text-white font-medium shadow-md shadow-orange-500/20' : 'text-slate-300 hover:bg-white/5 hover:text-white' }}">Batch &amp; Expiry</a>
-            </div>
+            <!-- Pengadaan -->
+            @if($hasFullMenu || $isProcurementRole)
+                <div class="space-y-1">
+                    <div class="px-3 text-[10px] font-semibold uppercase tracking-wider text-slate-500">Pengadaan</div>
+                    <a href="{{ route('procurement.planning') }}" class="block px-3 py-2 rounded-full transition {{ request()->routeIs('procurement.planning*') ? 'bg-[#ff6b3d] text-white font-medium shadow-md shadow-orange-500/20' : 'text-slate-300 hover:bg-white/5 hover:text-white' }}">Perencanaan ROP</a>
+                    <a href="{{ route('procurement.prs') }}" class="block px-3 py-2 rounded-full transition {{ request()->routeIs('procurement.prs*') ? 'bg-[#ff6b3d] text-white font-medium shadow-md shadow-orange-500/20' : 'text-slate-300 hover:bg-white/5 hover:text-white' }}">Purchase Requisition</a>
+                    <a href="{{ route('procurement.pos') }}" class="block px-3 py-2 rounded-full transition {{ request()->routeIs('procurement.pos*') ? 'bg-[#ff6b3d] text-white font-medium shadow-md shadow-orange-500/20' : 'text-slate-300 hover:bg-white/5 hover:text-white' }}">Purchase Order</a>
+                </div>
+            @endif
+
+            <!-- Gudang & Batch -->
+            @if($hasFullMenu || $isWarehouseRole)
+                <div class="space-y-1">
+                    <div class="px-3 text-[10px] font-semibold uppercase tracking-wider text-slate-500">Gudang</div>
+                    <a href="{{ route('receipts.index') }}" class="block px-3 py-2 rounded-full transition {{ request()->routeIs('receipts.*') ? 'bg-[#ff6b3d] text-white font-medium shadow-md shadow-orange-500/20' : 'text-slate-300 hover:bg-white/5 hover:text-white' }}">Penerimaan (GR)</a>
+                    <a href="{{ route('warehouse.stocks') }}" class="block px-3 py-2 rounded-full transition {{ request()->routeIs('warehouse.stocks') ? 'bg-[#ff6b3d] text-white font-medium shadow-md shadow-orange-500/20' : 'text-slate-300 hover:bg-white/5 hover:text-white' }}">Stok Gudang</a>
+                    <a href="{{ route('warehouse.stock-cards') }}" class="block px-3 py-2 rounded-full transition {{ request()->routeIs('warehouse.stock-cards*') ? 'bg-[#ff6b3d] text-white font-medium shadow-md shadow-orange-500/20' : 'text-slate-300 hover:bg-white/5 hover:text-white' }}">Kartu Stok</a>
+                    <a href="{{ route('warehouse.transfers') }}" class="block px-3 py-2 rounded-full transition {{ request()->routeIs('warehouse.transfers*') ? 'bg-[#ff6b3d] text-white font-medium shadow-md shadow-orange-500/20' : 'text-slate-300 hover:bg-white/5 hover:text-white' }}">Mutasi Gudang</a>
+                    <a href="{{ route('warehouse.opnames') }}" class="block px-3 py-2 rounded-full transition {{ request()->routeIs('warehouse.opnames*') ? 'bg-[#ff6b3d] text-white font-medium shadow-md shadow-orange-500/20' : 'text-slate-300 hover:bg-white/5 hover:text-white' }}">Stok Opname</a>
+                    <a href="{{ route('monitoring.batches') }}" class="block px-3 py-2 rounded-full transition {{ request()->routeIs('monitoring.batches*') ? 'bg-[#ff6b3d] text-white font-medium shadow-md shadow-orange-500/20' : 'text-slate-300 hover:bg-white/5 hover:text-white' }}">Batch &amp; Expiry</a>
+                </div>
+            @endif
 
             <!-- Master Data & Harga -->
-            <div class="space-y-1">
-                <div class="px-3 text-[10px] font-semibold uppercase tracking-wider text-slate-500">Master &amp; Harga</div>
-                <a href="{{ route('master.items') }}" class="block px-3 py-2 rounded-full transition {{ request()->routeIs('master.items*') ? 'bg-[#ff6b3d] text-white font-medium shadow-md shadow-orange-500/20' : 'text-slate-300 hover:bg-white/5 hover:text-white' }}">Master Barang</a>
-                @if($canViewPrices)
-                    <a href="{{ route('master.prices') }}" class="block px-3 py-2 rounded-full transition {{ request()->routeIs('master.prices*') ? 'bg-[#ff6b3d] text-white font-medium shadow-md shadow-orange-500/20' : 'text-slate-300 hover:bg-white/5 hover:text-white' }}">Master Harga Beli</a>
-                @endif
-                <a href="{{ route('master.suppliers') }}" class="block px-3 py-2 rounded-full transition {{ request()->routeIs('master.suppliers*') ? 'bg-[#ff6b3d] text-white font-medium shadow-md shadow-orange-500/20' : 'text-slate-300 hover:bg-white/5 hover:text-white' }}">Supplier</a>
-                <a href="{{ route('master.warehouses') }}" class="block px-3 py-2 rounded-full transition {{ request()->routeIs('master.warehouses*') ? 'bg-[#ff6b3d] text-white font-medium shadow-md shadow-orange-500/20' : 'text-slate-300 hover:bg-white/5 hover:text-white' }}">Gudang &amp; Rak</a>
-                <a href="{{ route('master.hospital-units') }}" class="block px-3 py-2 rounded-full transition {{ request()->routeIs('master.hospital-units*') ? 'bg-[#ff6b3d] text-white font-medium shadow-md shadow-orange-500/20' : 'text-slate-300 hover:bg-white/5 hover:text-white' }}">Divisi / Unit RS</a>
-                <a href="{{ route('master.categories-units') }}" class="block px-3 py-2 rounded-full transition {{ request()->routeIs('master.categories-units*') ? 'bg-[#ff6b3d] text-white font-medium shadow-md shadow-orange-500/20' : 'text-slate-300 hover:bg-white/5 hover:text-white' }}">Kategori &amp; Satuan</a>
-                <a href="{{ route('master.parameters') }}" class="block px-3 py-2 rounded-full transition {{ request()->routeIs('master.parameters*') ? 'bg-[#ff6b3d] text-white font-medium shadow-md shadow-orange-500/20' : 'text-slate-300 hover:bg-white/5 hover:text-white' }}">Parameter ROP</a>
-            </div>
+            @if($hasFullMenu || $isWarehouseRole || $isProcurementRole)
+                <div class="space-y-1">
+                    <div class="px-3 text-[10px] font-semibold uppercase tracking-wider text-slate-500">Master Data</div>
+                    <a href="{{ route('master.items') }}" class="block px-3 py-2 rounded-full transition {{ request()->routeIs('master.items*') ? 'bg-[#ff6b3d] text-white font-medium shadow-md shadow-orange-500/20' : 'text-slate-300 hover:bg-white/5 hover:text-white' }}">Master Barang</a>
+                    @if($canViewPrices)
+                        <a href="{{ route('master.prices') }}" class="block px-3 py-2 rounded-full transition {{ request()->routeIs('master.prices*') ? 'bg-[#ff6b3d] text-white font-medium shadow-md shadow-orange-500/20' : 'text-slate-300 hover:bg-white/5 hover:text-white' }}">Master Harga Beli</a>
+                    @endif
+                    @if($hasFullMenu || $isProcurementRole)
+                        <a href="{{ route('master.suppliers') }}" class="block px-3 py-2 rounded-full transition {{ request()->routeIs('master.suppliers*') ? 'bg-[#ff6b3d] text-white font-medium shadow-md shadow-orange-500/20' : 'text-slate-300 hover:bg-white/5 hover:text-white' }}">Supplier</a>
+                        <a href="{{ route('master.parameters') }}" class="block px-3 py-2 rounded-full transition {{ request()->routeIs('master.parameters*') ? 'bg-[#ff6b3d] text-white font-medium shadow-md shadow-orange-500/20' : 'text-slate-300 hover:bg-white/5 hover:text-white' }}">Parameter ROP</a>
+                    @endif
+                    @if($hasFullMenu || $isWarehouseRole)
+                        <a href="{{ route('master.warehouses') }}" class="block px-3 py-2 rounded-full transition {{ request()->routeIs('master.warehouses*') ? 'bg-[#ff6b3d] text-white font-medium shadow-md shadow-orange-500/20' : 'text-slate-300 hover:bg-white/5 hover:text-white' }}">Gudang &amp; Rak</a>
+                    @endif
+                    @if($hasFullMenu)
+                        <a href="{{ route('master.hospital-units') }}" class="block px-3 py-2 rounded-full transition {{ request()->routeIs('master.hospital-units*') ? 'bg-[#ff6b3d] text-white font-medium shadow-md shadow-orange-500/20' : 'text-slate-300 hover:bg-white/5 hover:text-white' }}">Divisi / Unit RS</a>
+                        <a href="{{ route('master.categories-units') }}" class="block px-3 py-2 rounded-full transition {{ request()->routeIs('master.categories-units*') ? 'bg-[#ff6b3d] text-white font-medium shadow-md shadow-orange-500/20' : 'text-slate-300 hover:bg-white/5 hover:text-white' }}">Kategori &amp; Satuan</a>
+                    @endif
+                </div>
+            @endif
 
-            <!-- Laporan, Anti-Fraud & Sinkronisasi -->
-            <div class="space-y-1">
-                <div class="px-3 text-[10px] font-semibold uppercase tracking-wider text-slate-500">Laporan &amp; Kontrol</div>
-                <a href="{{ route('reports.index') }}" class="block px-3 py-2 rounded-full transition {{ request()->routeIs('reports.index') ? 'bg-[#ff6b3d] text-white font-medium shadow-md shadow-orange-500/20' : 'text-slate-300 hover:bg-white/5 hover:text-white' }}">Laporan Stok</a>
-                @if($canViewPrices)
-                    <a href="{{ route('reports.financial') }}" class="block px-3 py-2 rounded-full transition {{ request()->routeIs('reports.financial') ? 'bg-[#ff6b3d] text-white font-medium shadow-md shadow-orange-500/20' : 'text-slate-300 hover:bg-white/5 hover:text-white' }}">Laporan Keuangan</a>
-                @endif
-                <a href="{{ route('analytics.index') }}" class="block px-3 py-2 rounded-full transition {{ request()->routeIs('analytics.*') ? 'bg-[#ff6b3d] text-white font-medium shadow-md shadow-orange-500/20' : 'text-slate-300 hover:bg-white/5 hover:text-white' }}">Analitik KPI</a>
-                <a href="{{ route('monitoring.fraud') }}" class="block px-3 py-2 rounded-full transition {{ request()->routeIs('monitoring.fraud') ? 'bg-[#ff6b3d] text-white font-medium shadow-md shadow-orange-500/20' : 'text-slate-300 hover:bg-white/5 hover:text-white' }}">Anti-Fraud &amp; Selisih</a>
-                <a href="{{ route('integrations.simrs') }}" class="block px-3 py-2 rounded-full transition {{ request()->routeIs('integrations.simrs') ? 'bg-[#ff6b3d] text-white font-medium shadow-md shadow-orange-500/20' : 'text-slate-300 hover:bg-white/5 hover:text-white' }}">Sinkronisasi SIMRS</a>
-                <a href="{{ route('settings.audit-logs') }}" class="block px-3 py-2 rounded-full transition {{ request()->routeIs('settings.audit-logs') ? 'bg-[#ff6b3d] text-white font-medium shadow-md shadow-orange-500/20' : 'text-slate-300 hover:bg-white/5 hover:text-white' }}">Audit Trail</a>
-                <a href="{{ route('settings.index') }}" class="block px-3 py-2 rounded-full transition {{ request()->routeIs('settings.index') ? 'bg-[#ff6b3d] text-white font-medium shadow-md shadow-orange-500/20' : 'text-slate-300 hover:bg-white/5 hover:text-white' }}">Pengaturan Role</a>
-            </div>
+            <!-- Laporan, Anti-Fraud & Sinkronisasi (Admin, Kepala Logistik, Auditor, Manajemen + Laporan untuk Pengadaan/Gudang) -->
+            @if($hasFullMenu || $isProcurementRole || $isWarehouseRole)
+                <div class="space-y-1">
+                    <div class="px-3 text-[10px] font-semibold uppercase tracking-wider text-slate-500">Laporan &amp; Kontrol</div>
+                    <a href="{{ route('reports.index') }}" class="block px-3 py-2 rounded-full transition {{ request()->routeIs('reports.index') ? 'bg-[#ff6b3d] text-white font-medium shadow-md shadow-orange-500/20' : 'text-slate-300 hover:bg-white/5 hover:text-white' }}">Laporan Stok</a>
+                    @if($canViewPrices)
+                        <a href="{{ route('reports.financial') }}" class="block px-3 py-2 rounded-full transition {{ request()->routeIs('reports.financial') ? 'bg-[#ff6b3d] text-white font-medium shadow-md shadow-orange-500/20' : 'text-slate-300 hover:bg-white/5 hover:text-white' }}">Laporan Keuangan</a>
+                    @endif
+                    @if($hasFullMenu)
+                        <a href="{{ route('analytics.index') }}" class="block px-3 py-2 rounded-full transition {{ request()->routeIs('analytics.*') ? 'bg-[#ff6b3d] text-white font-medium shadow-md shadow-orange-500/20' : 'text-slate-300 hover:bg-white/5 hover:text-white' }}">Analitik KPI</a>
+                        <a href="{{ route('monitoring.fraud') }}" class="block px-3 py-2 rounded-full transition {{ request()->routeIs('monitoring.fraud') ? 'bg-[#ff6b3d] text-white font-medium shadow-md shadow-orange-500/20' : 'text-slate-300 hover:bg-white/5 hover:text-white' }}">Anti-Fraud &amp; Selisih</a>
+                        <a href="{{ route('integrations.simrs') }}" class="block px-3 py-2 rounded-full transition {{ request()->routeIs('integrations.simrs') ? 'bg-[#ff6b3d] text-white font-medium shadow-md shadow-orange-500/20' : 'text-slate-300 hover:bg-white/5 hover:text-white' }}">Sinkronisasi SIMRS</a>
+                        <a href="{{ route('settings.audit-logs') }}" class="block px-3 py-2 rounded-full transition {{ request()->routeIs('settings.audit-logs') ? 'bg-[#ff6b3d] text-white font-medium shadow-md shadow-orange-500/20' : 'text-slate-300 hover:bg-white/5 hover:text-white' }}">Audit Trail</a>
+                        <a href="{{ route('settings.index') }}" class="block px-3 py-2 rounded-full transition {{ request()->routeIs('settings.index') ? 'bg-[#ff6b3d] text-white font-medium shadow-md shadow-orange-500/20' : 'text-slate-300 hover:bg-white/5 hover:text-white' }}">Pengaturan Role</a>
+                    @endif
+                </div>
+            @endif
         </nav>
     </aside>
 
@@ -165,10 +205,12 @@
                     </form>
                 @endif
 
-                <a href="{{ route('monitoring.alerts') }}" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border transition {{ $criticalAlertCount > 0 ? 'bg-rose-50 border-rose-200 text-rose-700' : 'bg-[#f4f6f9] border-slate-200 text-slate-700' }}">
-                    <span class="w-2 h-2 rounded-full {{ $criticalAlertCount > 0 ? 'bg-rose-500 animate-pulse' : 'bg-emerald-500' }}"></span>
-                    <span>{{ $activeAlertCount }} Alert</span>
-                </a>
+                @if(! $isUnitRole)
+                    <a href="{{ route('monitoring.alerts') }}" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border transition {{ $criticalAlertCount > 0 ? 'bg-rose-50 border-rose-200 text-rose-700' : 'bg-[#f4f6f9] border-slate-200 text-slate-700' }}">
+                        <span class="w-2 h-2 rounded-full {{ $criticalAlertCount > 0 ? 'bg-rose-500 animate-pulse' : 'bg-emerald-500' }}"></span>
+                        <span>{{ $activeAlertCount }} Alert</span>
+                    </a>
+                @endif
 
                 @if($currentUser)
                     <div class="flex items-center gap-2 pl-2 border-l border-slate-200">
@@ -219,6 +261,61 @@
         </main>
     </div>
 </div>
+
+<!-- Floating AI Robot Pop-Up (Bottom Right) -->
+<div id="ai-floating-widget" class="no-print fixed bottom-5 right-5 z-50 flex flex-col items-end gap-3">
+    <!-- Pop-up Chat Panel -->
+    <div id="ai-popup-panel" class="hidden w-[350px] sm:w-[400px] bg-white rounded-3xl shadow-2xl border border-slate-200/90 overflow-hidden flex flex-col max-h-[540px]">
+        <!-- Header -->
+        <div class="px-4 py-3.5 bg-[#1d2128] text-white flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+                <img src="{{ asset('images/ai-robot.jpg') }}" alt="AI Robot" class="w-9 h-9 rounded-full object-cover bg-white border border-white/20">
+                <div>
+                    <div class="text-xs font-bold">Asisten AI Logistik</div>
+                    <div class="text-[10px] text-emerald-400 font-semibold">Ollama • Panduan &amp; Otomasi</div>
+                </div>
+            </div>
+            <button type="button" onclick="toggleAiPopup()" title="Tutup" class="w-7 h-7 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center text-xs font-bold cursor-pointer">
+                ✕
+            </button>
+        </div>
+
+        <!-- Quick Guide & Automation Chips -->
+        <div class="px-3.5 py-2.5 bg-[#f4f6f9] border-b border-slate-200/70 flex flex-wrap gap-1.5 text-[10px]">
+            <button type="button" onclick="sendAiQuick('Bagaimana cara memesan barang untuk unit?')" class="px-2.5 py-1 rounded-full bg-white border border-slate-200 text-slate-700 font-semibold hover:border-[#ff6b3d] cursor-pointer">Cara pesan barang?</button>
+            <button type="button" onclick="sendAiQuick('Bagaimana cara melakukan stok opname?')" class="px-2.5 py-1 rounded-full bg-white border border-slate-200 text-slate-700 font-semibold hover:border-[#ff6b3d] cursor-pointer">Cara stok opname?</button>
+            <button type="button" onclick="sendAiQuick('Cek stok masker bedah dan sarung tangan di gudang')" class="px-2.5 py-1 rounded-full bg-white border border-slate-200 text-slate-700 font-semibold hover:border-[#ff6b3d] cursor-pointer">Cek stok gudang</button>
+            <button type="button" onclick="sendAiQuick('Pesan 10 box masker bedah untuk IGD')" class="px-2.5 py-1 rounded-full bg-orange-50 border border-orange-200 text-[#ff6b3d] font-semibold hover:bg-orange-100 cursor-pointer">Pesan 10 masker IGD</button>
+        </div>
+
+        <!-- Messages -->
+        <div id="ai-popup-messages" class="flex-1 overflow-y-auto p-4 space-y-3 bg-[#f8fafc] text-xs min-h-[220px]">
+            <div class="flex items-start gap-2">
+                <img src="{{ asset('images/ai-robot.jpg') }}" alt="AI" class="w-7 h-7 rounded-full object-cover bg-white border border-slate-200 flex-shrink-0">
+                <div class="bg-white border border-slate-200/80 rounded-2xl px-3.5 py-2.5 text-slate-700 shadow-2xs">
+                    Halo! Saya asisten AI Ollama. Tanya cara pakai fitur SIMRS atau ketik perintah pesan/input/cek stok.
+                </div>
+            </div>
+        </div>
+
+        <!-- Input -->
+        <form id="ai-popup-form" onsubmit="submitAiPopup(event)" class="p-3 bg-white border-t border-slate-100 flex items-center gap-2 text-xs">
+            <input id="ai-popup-input" type="text" required placeholder="Tanya cara pakai atau perintah stok..."
+                   class="flex-1 rounded-full border border-slate-200 bg-[#f4f6f9] px-3.5 py-2 focus:bg-white focus:border-[#ff6b3d] focus:outline-none">
+            <button id="ai-popup-send" type="submit" class="px-4 py-2 rounded-full bg-[#ff6b3d] hover:bg-[#e85a2c] text-white font-bold cursor-pointer">
+                Kirim
+            </button>
+        </form>
+    </div>
+
+    <!-- Floating Robot Trigger Button -->
+    <button id="ai-robot-trigger" type="button" onclick="toggleAiPopup()" title="Buka Asisten AI"
+            class="w-15 h-15 rounded-full bg-white border-2 border-[#ff6b3d] shadow-xl hover:scale-105 transition flex items-center justify-center relative cursor-pointer overflow-hidden">
+        <img src="{{ asset('images/ai-robot.jpg') }}" alt="Asisten AI" class="w-full h-full object-cover">
+        <span class="absolute top-1 right-1 w-3 h-3 rounded-full bg-emerald-500 border-2 border-white"></span>
+    </button>
+</div>
+
 <script>
     (function () {
         const sidebar = document.getElementById('app-sidebar');
@@ -237,6 +334,190 @@
             sidebar.classList.toggle('hidden');
         }
     }
+
+    function toggleAiPopup() {
+        const panel = document.getElementById('ai-popup-panel');
+        if (!panel) return;
+        panel.classList.toggle('hidden');
+        if (!panel.classList.contains('hidden')) {
+            document.getElementById('ai-popup-input')?.focus();
+        }
+    }
+
+    function sendAiQuick(text) {
+        const input = document.getElementById('ai-popup-input');
+        if (!input) return;
+        input.value = text;
+        document.getElementById('ai-popup-form')?.requestSubmit();
+    }
+
+    function appendAiBubble(html, isUser = false) {
+        const box = document.getElementById('ai-popup-messages');
+        if (!box) return;
+        const wrap = document.createElement('div');
+        wrap.className = isUser ? 'flex justify-end' : 'flex items-start gap-2';
+        if (isUser) {
+            wrap.innerHTML = `<div class="max-w-[82%] bg-slate-900 text-white rounded-2xl px-3.5 py-2">${html}</div>`;
+        } else {
+            wrap.innerHTML = `
+                <img src="{{ asset('images/ai-robot.jpg') }}" alt="AI" class="w-7 h-7 rounded-full object-cover bg-white border border-slate-200 flex-shrink-0">
+                <div class="max-w-[85%] bg-white border border-slate-200/80 rounded-2xl px-3.5 py-2.5 text-slate-700 shadow-2xs space-y-2">${html}</div>
+            `;
+        }
+        box.appendChild(wrap);
+        box.scrollTop = box.scrollHeight;
+    }
+
+    async function submitAiPopup(e) {
+        e.preventDefault();
+        const input = document.getElementById('ai-popup-input');
+        const btn = document.getElementById('ai-popup-send');
+        const prompt = input.value.trim();
+        if (!prompt) return;
+
+        const escapeHtml = (s) => String(s).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+        appendAiBubble(escapeHtml(prompt), true);
+        input.value = '';
+        btn.disabled = true;
+        btn.textContent = '...';
+
+        try {
+            const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+            const res = await fetch("{{ route('ai.chat') }}", {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': csrf,
+                },
+                body: JSON.stringify({ prompt }),
+            });
+            const data = await res.json();
+            let bodyHtml = `<div class="whitespace-pre-line">${escapeHtml(data.reply || 'Selesai.')}</div>`;
+
+            if (data.ok && data.action === 'guide' && data.guide_url) {
+                bodyHtml += `
+                    <div class="mt-2 pt-2 border-t border-slate-100">
+                        <a href="${escapeHtml(data.guide_url)}" class="block text-center w-full py-2 px-3 rounded-full bg-[#ff6b3d] hover:bg-[#e85a2c] text-white font-bold text-[11px] transition">
+                            Buka &amp; Pandu di Layar →
+                        </a>
+                    </div>
+                `;
+            }
+
+            if (data.ok && data.action && !['guide', 'check_stock'].includes(data.action) && Array.isArray(data.items) && data.items.length > 0) {
+                const itemsInputs = data.items.map((it, idx) => `
+                    <input type="hidden" name="items[${idx}][item_id]" value="${it.item_id}">
+                    <input type="hidden" name="items[${idx}][qty]" value="${it.qty}">
+                    <input type="hidden" name="items[${idx}][batch_number]" value="${escapeHtml(it.batch_number || '')}">
+                    <div class="text-[11px] font-semibold text-slate-800">• ${escapeHtml(it.item_name)}: ${it.qty} ${escapeHtml(it.unit_name)}</div>
+                `).join('');
+
+                bodyHtml += `
+                    <form method="POST" action="{{ route('ai.execute') }}" class="mt-2 pt-2 border-t border-slate-100 space-y-1.5">
+                        <input type="hidden" name="_token" value="${csrf}">
+                        <input type="hidden" name="action" value="${escapeHtml(data.action)}">
+                        <input type="hidden" name="unit_id" value="${data.unit_id || ''}">
+                        <input type="hidden" name="warehouse_id" value="${data.warehouse_id || ''}">
+                        <input type="hidden" name="urgency" value="${escapeHtml(data.urgency || 'normal')}">
+                        <input type="hidden" name="reason" value="${escapeHtml(data.reason || prompt)}">
+                        ${itemsInputs}
+                        <button type="submit" class="w-full py-1.5 px-3 rounded-full bg-slate-900 hover:bg-slate-800 text-white font-bold text-[11px] cursor-pointer">
+                            Konfirmasi &amp; Jalankan
+                        </button>
+                    </form>
+                `;
+            }
+
+            appendAiBubble(bodyHtml, false);
+        } catch (err) {
+            appendAiBubble('Gagal menghubungi AI Ollama.', false);
+        } finally {
+            btn.disabled = false;
+            btn.textContent = 'Kirim';
+        }
+    }
+
+    // Interactive On-Screen Spotlight Tour
+    const AI_TOURS = {
+        requisition: [
+            { selector: 'select[name="requesting_unit_id"]', title: '1. Pilih Unit / Divisi Pemohon', text: 'Pilih unit rumah sakit yang membutuhkan barang (misal IGD, Farmasi, Rawat Inap, CSSD).' },
+            { selector: 'select[name="item_id"]', title: '2. Pilih Barang & Jumlah', text: 'Pilih nama barang, masukkan jumlah yang diminta, dan tentukan tingkat urgensi.' },
+            { selector: 'form[action*="/requisitions"] button[type="submit"]', title: '3. Ajukan Permintaan', text: 'Klik tombol ini untuk mengirim permintaan agar di-ACC oleh Kepala Unit / Kepala Logistik.' },
+            { selector: 'table', title: '4. Pantau Status & ACC', text: 'Permintaan yang sudah di-ACC akan muncul di sini dan siap diproses di menu Distribusi FEFO.' }
+        ],
+        opname: [
+            { selector: 'form[action*="/warehouse/opnames"]', title: '1. Input Hasil Hitung Fisik', text: 'Pilih gudang, barang, dan masukkan jumlah stok fisik hasil hitung lapangan.' },
+            { selector: 'table', title: '2. Cek Selisih & ACC Adjustment', text: 'Jika ada selisih sistem vs fisik, dokumen Adjustment wajib di-ACC Kepala Logistik.' }
+        ],
+        procurement: [
+            { selector: 'table', title: '1. Cek Barang ≤ ROP', text: 'Centang barang yang statusnya Reorder / Kritis lalu klik Buat PR.' }
+        ],
+        reports: [
+            { selector: 'form[action*="/reports"]', title: '1. Filter Laporan', text: 'Pilih jenis laporan (Stok Gudang/Divisi, Pengadaan, Opname) dan periode tanggal.' },
+            { selector: 'a[href*="export-csv"]', title: '2. Unduh CSV / Cetak PDF', text: 'Klik tombol ini untuk mengunduh laporan ke Excel/CSV atau cetak PDF.' }
+        ],
+        prices: [
+            { selector: 'table', title: '1. Update Harga Pembelian', text: 'Ubah harga satuan atau supplier utama lalu klik Simpan. Kenaikan ≥ 15% otomatis memicu Alert.' }
+        ],
+        fraud: [
+            { selector: 'table', title: '1. Lacak Penarikan & Selisih', text: 'Semua penarikan stok, selisih opname, dan perubahan harga tercatat permanen di sini.' }
+        ]
+    };
+
+    let activeTourSteps = [];
+    let activeTourIdx = 0;
+
+    function renderTourStep() {
+        document.querySelectorAll('.ai-tour-highlight').forEach(el => el.classList.remove('ai-tour-highlight'));
+        let card = document.getElementById('ai-tour-card');
+        if (!activeTourSteps.length) {
+            card?.remove();
+            return;
+        }
+        const step = activeTourSteps[activeTourIdx];
+        const target = document.querySelector(step.selector);
+        if (target) {
+            target.classList.add('ai-tour-highlight');
+            target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+        if (!card) {
+            card = document.createElement('div');
+            card.id = 'ai-tour-card';
+            card.className = 'no-print fixed bottom-24 right-5 z-[70] w-80 bg-white rounded-3xl shadow-2xl border-2 border-[#ff6b3d] p-4 text-xs space-y-2.5';
+            document.body.appendChild(card);
+        }
+        card.innerHTML = `
+            <div class="flex items-center justify-between">
+                <span class="px-2.5 py-0.5 rounded-full bg-orange-50 text-[#ff6b3d] font-bold text-[10px]">Panduan Layar • ${activeTourIdx + 1}/${activeTourSteps.length}</span>
+                <button type="button" onclick="endAiTour()" class="text-slate-400 hover:text-slate-700 font-bold cursor-pointer">✕</button>
+            </div>
+            <div class="text-sm font-extrabold text-slate-900">${step.title}</div>
+            <div class="text-slate-600 leading-relaxed">${step.text}</div>
+            <div class="flex items-center justify-between pt-1">
+                <button type="button" onclick="prevAiTour()" ${activeTourIdx === 0 ? 'disabled' : ''} class="px-3 py-1.5 rounded-full border border-slate-200 font-semibold text-slate-600 disabled:opacity-40 cursor-pointer">← Kembali</button>
+                ${activeTourIdx < activeTourSteps.length - 1
+                    ? '<button type="button" onclick="nextAiTour()" class="px-4 py-1.5 rounded-full bg-[#ff6b3d] text-white font-bold cursor-pointer">Lanjut →</button>'
+                    : '<button type="button" onclick="endAiTour()" class="px-4 py-1.5 rounded-full bg-emerald-600 text-white font-bold cursor-pointer">Selesai ✓</button>'}
+            </div>
+        `;
+    }
+
+    function nextAiTour() { if (activeTourIdx < activeTourSteps.length - 1) { activeTourIdx++; renderTourStep(); } }
+    function prevAiTour() { if (activeTourIdx > 0) { activeTourIdx--; renderTourStep(); } }
+    function endAiTour() { activeTourSteps = []; renderTourStep(); }
+
+    (function () {
+        const params = new URLSearchParams(window.location.search);
+        const tourKey = params.get('ai_tour');
+        if (tourKey && AI_TOURS[tourKey]) {
+            activeTourSteps = AI_TOURS[tourKey].filter(s => document.querySelector(s.selector));
+            activeTourIdx = 0;
+            if (activeTourSteps.length > 0) {
+                setTimeout(renderTourStep, 250);
+            }
+        }
+    })();
 </script>
 </body>
 </html>

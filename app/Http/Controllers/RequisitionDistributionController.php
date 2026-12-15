@@ -81,8 +81,8 @@ class RequisitionDistributionController extends Controller
     public function storeRequisition(Request $request): RedirectResponse
     {
         $validated = $request->validate([
-            'requesting_unit_id' => ['required', 'exists:hospital_units,id'],
-            'warehouse_id' => ['required', 'exists:warehouses,id'],
+            'requesting_unit_id' => ['nullable', 'exists:hospital_units,id'],
+            'warehouse_id' => ['nullable', 'exists:warehouses,id'],
             'urgency' => ['required', Rule::in(['normal', 'high', 'emergency'])],
             'needed_date' => ['nullable', 'date'],
             'reason' => ['nullable', 'string', 'max:500'],
@@ -102,13 +102,24 @@ class RequisitionDistributionController extends Controller
             return redirect()->back()->with('error', 'Barang tidak aktif tidak dapat diajukan.');
         }
 
+        $isUnitLocked = $user->hospital_unit_id !== null && ! $user->can_access_all_locations;
+        $canSelectWarehouse = $user->can_access_all_locations || $user->roleEnum()->canManageWarehouse();
+
+        $unitId = $isUnitLocked
+            ? (int) $user->hospital_unit_id
+            : (int) ($validated['requesting_unit_id'] ?? $user->hospital_unit_id ?? HospitalUnit::query()->value('id'));
+
+        $warehouseId = $canSelectWarehouse && ! empty($validated['warehouse_id'])
+            ? (int) $validated['warehouse_id']
+            : (int) ($item->default_warehouse_id ?? Warehouse::query()->where('code', 'GDG-UTM')->value('id') ?? Warehouse::query()->value('id'));
+
         $status = ($validated['submit_mode'] ?? 'submit') === 'draft' ? 'draft' : 'waiting_approval';
 
-        $requisition = DB::transaction(function () use ($validated, $user, $item, $status): Requisition {
+        $requisition = DB::transaction(function () use ($validated, $user, $item, $status, $unitId, $warehouseId): Requisition {
             $req = Requisition::query()->create([
                 'requisition_no' => $this->auditService->generateDocumentNumber('REQ', 'requisitions', 'requisition_no'),
-                'requesting_unit_id' => $validated['requesting_unit_id'],
-                'warehouse_id' => $validated['warehouse_id'],
+                'requesting_unit_id' => $unitId,
+                'warehouse_id' => $warehouseId,
                 'request_type' => $validated['urgency'] === 'emergency' ? 'urgent' : 'regular',
                 'urgency' => $validated['urgency'],
                 'request_date' => Carbon::now(),

@@ -15,6 +15,7 @@ use App\Models\Warehouse;
 use App\Services\AuditService;
 use App\Services\OllamaService;
 use App\Services\StockLedgerService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -97,6 +98,67 @@ class AiAssistantController extends Controller
             ->with('ai_prompt', $validated['prompt']);
     }
 
+    public function chatJson(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'prompt' => ['required', 'string', 'max:1000'],
+        ]);
+
+        $result = $this->ollama->parseCommand($validated['prompt']);
+
+        $resolvedItems = [];
+        foreach ($result['payload']['items'] ?? [] as $row) {
+            $code = (string) ($row['item_code'] ?? '');
+            $item = Item::query()->with('baseUnit')->where('item_code', $code)->first();
+            if ($item === null) {
+                continue;
+            }
+            $resolvedItems[] = [
+                'item_id' => $item->id,
+                'item_code' => $item->item_code,
+                'item_name' => $item->name,
+                'unit_name' => $item->baseUnit?->name ?? 'Unit',
+                'qty' => max(1, (float) ($row['qty'] ?? 1)),
+                'batch_number' => $row['batch_number'] ?? null,
+            ];
+        }
+
+        $unit = null;
+        if (! empty($result['payload']['unit_code'])) {
+            $unit = HospitalUnit::query()->where('unit_code', $result['payload']['unit_code'])->first();
+        }
+        $unit ??= $request->user()?->hospitalUnit ?? HospitalUnit::query()->first();
+
+        $warehouse = Warehouse::query()
+            ->where('code', $result['payload']['warehouse_code'] ?? 'GDG-UTM')
+            ->first() ?? Warehouse::query()->first();
+
+        $guideMap = [
+            'requisition' => route('requisitions.index', ['ai_tour' => 'requisition']),
+            'opname' => route('warehouse.opnames', ['ai_tour' => 'opname']),
+            'procurement' => route('procurement.planning', ['ai_tour' => 'procurement']),
+            'reports' => route('reports.index', ['ai_tour' => 'reports']),
+            'prices' => route('master.prices', ['ai_tour' => 'prices']),
+            'fraud' => route('monitoring.fraud', ['ai_tour' => 'fraud']),
+        ];
+        $guideKey = $result['payload']['guide_key'] ?? null;
+
+        return response()->json([
+            'ok' => $result['ok'],
+            'reply' => $result['reply'],
+            'action' => $result['action'],
+            'guide_key' => $guideKey,
+            'guide_url' => $guideKey ? ($guideMap[$guideKey] ?? null) : null,
+            'unit_id' => $unit?->id,
+            'unit_name' => $unit?->unit_name,
+            'warehouse_id' => $warehouse?->id,
+            'warehouse_name' => $warehouse?->name,
+            'urgency' => $result['payload']['urgency'] ?? 'normal',
+            'reason' => $result['payload']['reason'] ?? $validated['prompt'],
+            'items' => $resolvedItems,
+        ]);
+    }
+
     public function execute(Request $request): RedirectResponse
     {
         $validated = $request->validate([
@@ -118,19 +180,24 @@ class AiAssistantController extends Controller
         if ($action === 'create_requisition') {
             abort_unless($role->canOperateUnit() || $role->canApproveProcurement(), 403);
 
-            $unitId = (int) ($validated['unit_id'] ?? $user->hospital_unit_id ?? HospitalUnit::query()->value('id'));
+            $isUnitLocked = $user->hospital_unit_id !== null && ! $user->can_access_all_locations;
+            $unitId = $isUnitLocked
+                ? (int) $user->hospital_unit_id
+                : (int) ($validated['unit_id'] ?? $user->hospital_unit_id ?? HospitalUnit::query()->value('id'));
             $reqNo = 'REQ-'.now()->format('Ym').'-'.str_pad((string) (Requisition::query()->count() + 1), 4, '0', STR_PAD_LEFT);
 
             DB::transaction(function () use ($validated, $user, $unitId, $reqNo): void {
                 $req = Requisition::query()->create([
                     'requisition_no' => $reqNo,
-                    'hospital_unit_id' => $unitId,
+                    'requesting_unit_id' => $unitId,
                     'warehouse_id' => $validated['warehouse_id'],
+                    'request_type' => 'regular',
                     'request_date' => Carbon::now(),
                     'needed_date' => Carbon::today()->addDay(),
-                    'urgency' => in_array($validated['urgency'] ?? '', ['normal', 'urgent', 'emergency'], true) ? $validated['urgency'] : 'normal',
+                    'urgency' => in_array($validated['urgency'] ?? '', ['normal', 'high', 'emergency'], true) ? $validated['urgency'] : 'normal',
                     'status' => 'waiting_approval',
-                    'notes' => '[AI Ollama] '.($validated['reason'] ?? ''),
+                    'reason' => '[AI Ollama] '.($validated['reason'] ?? ''),
+                    'is_auto_generated' => true,
                     'requested_by' => $user->id,
                 ]);
 
@@ -202,10 +269,9 @@ class AiAssistantController extends Controller
                     $unit,
                     $item,
                     (float) $row['qty'],
-                    $item->base_unit_id,
-                    $user,
                     null,
-                    '[AI Ollama] '.($validated['reason'] ?? '')
+                    '[AI Ollama] '.($validated['reason'] ?? ''),
+                    $user
                 );
             }
 
@@ -228,7 +294,6 @@ class AiAssistantController extends Controller
                     'delivery_note_no' => 'AI-DRAFT',
                     'status' => 'draft',
                     'received_by' => $user->id,
-                    'notes' => '[AI Ollama] '.($validated['reason'] ?? ''),
                 ]);
 
                 foreach ($validated['items'] as $row) {
@@ -236,11 +301,11 @@ class AiAssistantController extends Controller
                     GoodsReceiptLine::query()->create([
                         'goods_receipt_id' => $gr->id,
                         'item_id' => $item->id,
-                        'unit_id' => $item->base_unit_id,
                         'received_qty' => $row['qty'],
+                        'accepted_qty' => $row['qty'],
                         'batch_number' => $row['batch_number'] ?: 'BATCH-'.now()->format('Ymd'),
-                        'unit_cost' => $item->standard_cost,
-                        'inspection_status' => 'pending',
+                        'unit_price' => $item->standard_cost,
+                        'item_condition' => 'good',
                     ]);
                 }
 

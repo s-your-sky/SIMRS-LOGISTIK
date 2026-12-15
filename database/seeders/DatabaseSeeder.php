@@ -136,6 +136,21 @@ class DatabaseSeeder extends Seeder
         $petugasUnitIgd = User::query()->updateOrCreate(['email' => 'perawat.igd@simrs.local'], [
             'name' => 'Ns. Riko Saputra (IGD)', 'password' => $password, 'role' => UserRole::PetugasUnit, 'hospital_unit_id' => $unitIgd->id, 'can_access_all_locations' => false, 'is_active' => true,
         ]);
+        $petugasUnitRanap = User::query()->updateOrCreate(['email' => 'perawat.ranap@simrs.local'], [
+            'name' => 'Ns. Sari Dewi (Rawat Inap)', 'password' => $password, 'role' => UserRole::PetugasUnit, 'hospital_unit_id' => $unitRanap->id, 'can_access_all_locations' => false, 'is_active' => true,
+        ]);
+        $petugasUnitIcu = User::query()->updateOrCreate(['email' => 'perawat.icu@simrs.local'], [
+            'name' => 'Ns. Dimas Putra (ICU & OK)', 'password' => $password, 'role' => UserRole::PetugasUnit, 'hospital_unit_id' => $unitIcu->id, 'can_access_all_locations' => false, 'is_active' => true,
+        ]);
+        $petugasUnitGizi = User::query()->updateOrCreate(['email' => 'petugas.gizi@simrs.local'], [
+            'name' => 'Lestari (Instalasi Gizi)', 'password' => $password, 'role' => UserRole::PetugasUnit, 'hospital_unit_id' => $unitGizi->id, 'can_access_all_locations' => false, 'is_active' => true,
+        ]);
+        $petugasUnitFarmasi = User::query()->updateOrCreate(['email' => 'petugas.farmasi@simrs.local'], [
+            'name' => 'apt. Nadia (Farmasi)', 'password' => $password, 'role' => UserRole::PetugasUnit, 'hospital_unit_id' => $unitFarmasi->id, 'can_access_all_locations' => false, 'is_active' => true,
+        ]);
+        $petugasUnitCssd = User::query()->updateOrCreate(['email' => 'petugas.cssd@simrs.local'], [
+            'name' => 'Yudi Prasetyo (CSSD)', 'password' => $password, 'role' => UserRole::PetugasUnit, 'hospital_unit_id' => $unitCssd->id, 'can_access_all_locations' => false, 'is_active' => true,
+        ]);
         User::query()->updateOrCreate(['email' => 'manajemen@simrs.local'], [
             'name' => 'Direktur Operasional RS', 'password' => $password, 'role' => UserRole::Manajemen, 'can_access_all_locations' => true, 'is_active' => true,
         ]);
@@ -198,6 +213,48 @@ class DatabaseSeeder extends Seeder
             'name' => 'Kertas Formulir Rekam Medis A4 80gsm', 'category_id' => $catAtk->id, 'specification' => '500 lembar/rim',
             'base_unit_id' => $uomRim->id, 'conversion_factor' => 1, 'barcode' => '899100200007',
             'has_batch' => false, 'has_expiry' => false, 'standard_cost' => 52000,
+            'default_warehouse_id' => $whMain->id, 'preferred_supplier_id' => $supGraha->id, 'is_critical' => false, 'status' => 'active',
+        ]);
+        $itemSpuit = Item::query()->firstOrCreate(['item_code' => 'BMHP-005'], [
+            'name' => 'Spuit Steril 3 ml Luer Lock (Box 100)', 'category_id' => $catBmhp->id, 'specification' => 'Disposable syringe 3ml needle 23G',
+            'base_unit_id' => $uomBox->id, 'purchase_unit_id' => $uomBox->id, 'conversion_factor' => 1, 'barcode' => '899100200008',
+            'has_batch' => true, 'has_expiry' => true, 'standard_cost' => 82000,
+            'default_warehouse_id' => $whMain->id, 'preferred_supplier_id' => $supMedika->id, 'is_critical' => true, 'status' => 'active',
+        ]);
+        $itemInfusSet = Item::query()->firstOrCreate(['item_code' => 'BMHP-006'], [
+            'name' => 'Infus Set Makro Dewasa Steril', 'category_id' => $catBmhp->id, 'specification' => '20 drops/ml, air-vented spike',
+            'base_unit_id' => $uomBox->id, 'purchase_unit_id' => $uomBox->id, 'conversion_factor' => 1, 'barcode' => '899100200009',
+            'has_batch' => true, 'has_expiry' => true, 'standard_cost' => 115000,
+            'default_warehouse_id' => $whMain->id, 'preferred_supplier_id' => $supMedika->id, 'is_critical' => true, 'status' => 'active',
+        ]);
+        $itemNacl = Item::query()->firstOrCreate(['item_code' => 'FRM-001'], [
+            'name' => 'Cairan Infus NaCl 0.9% 500 ml', 'category_id' => $catBmhp->id, 'specification' => 'Larutan isotonis steril infus intravena',
+            'base_unit_id' => $uomBtl->id, 'purchase_unit_id' => $uomBtl->id, 'conversion_factor' => 1, 'barcode' => '899100200010',
+            'has_batch' => true, 'has_expiry' => true, 'standard_cost' => 14500,
+            'default_warehouse_id' => $whMain->id, 'preferred_supplier_id' => $supMedika->id, 'is_critical' => true, 'status' => 'active',
+        ]);
+        $itemPouch = Item::query()->firstOrCreate(['item_code' => 'CSSD-001'], [
+            'name' => 'Sterilization Pouch Flat 20 cm x 200 m', 'category_id' => $catBmhp->id, 'specification' => 'Medical grade paper + film indikator steam/EO',
+            'base_unit_id' => $uomPack->id, 'purchase_unit_id' => $uomPack->id, 'conversion_factor' => 1, 'barcode' => '899100200011',
+            'has_batch' => true, 'has_expiry' => true, 'standard_cost' => 230000,
+            'default_warehouse_id' => $whMain->id, 'preferred_supplier_id' => $supSteril->id, 'is_critical' => false, 'status' => 'active',
+        ]);
+        $itemTape = Item::query()->firstOrCreate(['item_code' => 'CSSD-002'], [
+            'name' => 'Autoclave Indicator Tape 19 mm', 'category_id' => $catBmhp->id, 'specification' => 'Indikator kimia eksternal sterilisasi uap',
+            'base_unit_id' => $uomPcs->id, 'purchase_unit_id' => $uomPcs->id, 'conversion_factor' => 1, 'barcode' => '899100200012',
+            'has_batch' => false, 'has_expiry' => false, 'standard_cost' => 48000,
+            'default_warehouse_id' => $whMain->id, 'preferred_supplier_id' => $supSteril->id, 'is_critical' => false, 'status' => 'active',
+        ]);
+        $itemSusu = Item::query()->firstOrCreate(['item_code' => 'GIZI-001'], [
+            'name' => 'Susu Nutrisi Klinis Tinggi Protein 400 g', 'category_id' => $catDapur->id, 'specification' => 'Formula enteral pasien rawat inap',
+            'base_unit_id' => $uomBox->id, 'purchase_unit_id' => $uomBox->id, 'conversion_factor' => 1, 'barcode' => '899100200013',
+            'has_batch' => true, 'has_expiry' => true, 'standard_cost' => 95000,
+            'default_warehouse_id' => $whMain->id, 'preferred_supplier_id' => $supGraha->id, 'is_critical' => false, 'status' => 'active',
+        ]);
+        $itemDisinfektan = Item::query()->firstOrCreate(['item_code' => 'SNT-002'], [
+            'name' => 'Disinfektan Lantai Medis Konsentrat 5 L', 'category_id' => $catSanitasi->id, 'specification' => 'Quaternary ammonium hospital grade',
+            'base_unit_id' => $uomBtl->id, 'purchase_unit_id' => $uomBtl->id, 'conversion_factor' => 1, 'barcode' => '899100200014',
+            'has_batch' => true, 'has_expiry' => true, 'standard_cost' => 165000,
             'default_warehouse_id' => $whMain->id, 'preferred_supplier_id' => $supGraha->id, 'is_critical' => false, 'status' => 'active',
         ]);
 
@@ -452,6 +509,86 @@ class DatabaseSeeder extends Seeder
 
         // Synchronize all Smart Inventory Decision Alerts
         $smart->syncAlerts();
+
+        // 9B. Seed 3-Month Historical Inbound & Outbound Transactions (90 days monitoring + Dana Keluar)
+        $historyDays = [82, 68, 54, 41, 29, 18, 9];
+        $histItems = [
+            [$itemSpuit, $uomBox, $unitFarmasi, $petugasUnitFarmasi, 40, 12],
+            [$itemInfusSet, $uomBox, $unitIcu, $petugasUnitIcu, 30, 8],
+            [$itemNacl, $uomBtl, $unitFarmasi, $petugasUnitFarmasi, 120, 35],
+            [$itemPouch, $uomPack, $unitCssd, $petugasUnitCssd, 20, 5],
+            [$itemSusu, $uomBox, $unitGizi, $petugasUnitGizi, 35, 10],
+            [$itemDisinfektan, $uomBtl, $unitRanap, $petugasUnitRanap, 25, 6],
+        ];
+
+        foreach ($historyDays as $idx => $daysAgo) {
+            $histDate = Carbon::now()->subDays($daysAgo);
+            [$hItem, $hUom, $hUnit, $hUser, $inQty, $outQty] = $histItems[$idx % count($histItems)];
+
+            $grHist = GoodsReceipt::query()->create([
+                'receipt_no' => 'GR-HIST-'.str_pad((string) ($idx + 1), 4, '0', STR_PAD_LEFT),
+                'is_non_po' => true,
+                'supplier_id' => $hItem->preferred_supplier_id ?? $supMedika->id,
+                'warehouse_id' => $whMain->id,
+                'receipt_date' => $histDate,
+                'delivery_note_no' => 'SJ-HIST-'.($idx + 101),
+                'status' => 'draft',
+                'received_by' => $petugasGudang->id,
+            ]);
+            GoodsReceiptLine::query()->create([
+                'goods_receipt_id' => $grHist->id,
+                'item_id' => $hItem->id,
+                'received_qty' => $inQty,
+                'accepted_qty' => $inQty,
+                'batch_number' => 'HIST-'.$histDate->format('Ym').'-0'.($idx + 1),
+                'expiry_date' => Carbon::today()->addMonths(12),
+                'unit_price' => $hItem->standard_cost,
+                'item_condition' => 'good',
+            ]);
+            $grTx = $ledger->verifyGoodsReceipt($grHist->fresh(['lines.item']), $petugasGudang);
+            $grTx->update(['transaction_date' => $histDate, 'created_at' => $histDate]);
+
+            // Record backdated outbound issue/consumption across the 3-month window
+            $whBal = $ledger->getOrCreateBalance($hItem->id, 'warehouse', $whMain->id);
+            $whBal->update([
+                'physical_qty' => max(0, round($whBal->physical_qty - $outQty, 2)),
+                'last_movement_at' => $histDate,
+            ]);
+            $unitBal = $ledger->getOrCreateBalance($hItem->id, 'unit', $hUnit->id);
+            $unitBal->update([
+                'physical_qty' => round($unitBal->physical_qty + $outQty, 2),
+                'last_movement_at' => $histDate,
+            ]);
+
+            $outTx = \App\Models\InventoryTransaction::query()->create([
+                'transaction_no' => 'TRX-HIST-'.str_pad((string) ($idx + 1), 4, '0', STR_PAD_LEFT),
+                'transaction_type' => 'issue_to_unit',
+                'transaction_date' => $histDate,
+                'created_by' => $hUser->id,
+                'notes' => "Distribusi historis ke {$hUnit->unit_name}",
+            ]);
+            \App\Models\InventoryTransactionLine::query()->create([
+                'inventory_transaction_id' => $outTx->id,
+                'location_type' => 'warehouse',
+                'location_id' => $whMain->id,
+                'item_id' => $hItem->id,
+                'unit_id' => $hUom->id,
+                'qty_in' => 0,
+                'qty_out' => $outQty,
+                'balance_after' => $whBal->physical_qty,
+                'unit_cost' => $hItem->standard_cost,
+                'notes' => "Diambil oleh {$hUser->name}",
+            ]);
+            \App\Models\UnitConsumption::query()->create([
+                'consumption_no' => 'CNS-HIST-'.str_pad((string) ($idx + 1), 4, '0', STR_PAD_LEFT),
+                'hospital_unit_id' => $hUnit->id,
+                'item_id' => $hItem->id,
+                'quantity' => $outQty,
+                'consumption_date' => $histDate,
+                'activity_purpose' => 'Pemakaian operasional 3 bulan terakhir',
+                'recorded_by' => $hUser->id,
+            ]);
+        }
 
         // 10. Seed Role-Based Team Chat & Tasks
         if (! TeamMessage::query()->exists()) {

@@ -29,17 +29,19 @@
             </select>
         </form>
 
-        <a href="{{ route('ai.index') }}" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#ff6b3d] text-white font-semibold hover:bg-[#e85a2c] transition">
-            <span>AI Ollama</span>
-        </a>
-
         <a href="{{ route('reports.export-flow-csv', ['flow_filter' => $flowFilter]) }}" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-white border border-slate-200 text-slate-800 font-semibold hover:bg-slate-50 transition">
             <span>Export CSV</span>
         </a>
 
-        <a href="{{ route('procurement.planning') }}" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-slate-900 text-white font-semibold hover:bg-slate-800 transition">
-            <span>+ Buat PR</span>
-        </a>
+        @if($user?->roleEnum()->canManageProcurement())
+            <a href="{{ route('procurement.planning') }}" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-slate-900 text-white font-semibold hover:bg-slate-800 transition">
+                <span>+ Buat PR</span>
+            </a>
+        @else
+            <a href="{{ route('requisitions.index') }}" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-slate-900 text-white font-semibold hover:bg-slate-800 transition">
+                <span>+ Permintaan</span>
+            </a>
+        @endif
     </div>
 </div>
 
@@ -105,14 +107,16 @@
 <div class="grid grid-cols-1 xl:grid-cols-12 gap-5">
     <!-- Vertical Bar Chart: Statistik Alur Logistik -->
     <div class="xl:col-span-5 bg-white rounded-3xl border border-slate-200/80 p-5 flex flex-col justify-between">
-        <div class="flex items-center justify-between mb-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
             <div>
                 <h3 class="text-sm font-bold text-slate-900">Statistik Alur Logistik</h3>
-                <div class="text-[11px] text-slate-400">7 hari terakhir (Masuk vs Keluar)</div>
+                <div class="text-[11px] text-slate-400">Monitoring In vs Out ({{ $period === '90d' ? '3 Bulan' : ($period === '30d' ? '10 Hari' : '7 Hari') }})</div>
             </div>
-            <div class="flex items-center gap-3 text-[11px] font-semibold">
-                <span class="inline-flex items-center gap-1.5 text-slate-700"><span class="w-2.5 h-2.5 rounded-full bg-slate-900"></span>Masuk</span>
-                <span class="inline-flex items-center gap-1.5 text-slate-500"><span class="w-2.5 h-2.5 rounded-full bg-[#ff6b3d]"></span>Keluar</span>
+            <div class="flex items-center gap-1.5 text-[10px]">
+                @foreach(['7d' => '7H', '30d' => '10H', '90d' => '3 Bln'] as $pKey => $pLbl)
+                    <a href="{{ route('dashboard', array_merge(request()->query(), ['period' => $pKey])) }}"
+                       class="px-2.5 py-1 rounded-full font-bold transition {{ $period === $pKey ? 'bg-slate-900 text-white' : 'bg-[#f4f6f9] text-slate-600 hover:bg-slate-200' }}">{{ $pLbl }}</a>
+                @endforeach
             </div>
         </div>
 
@@ -133,22 +137,33 @@
         </div>
     </div>
 
-    <!-- Center: Nilai Aset / Akurasi + Alert Prioritas -->
+    <!-- Center: Nilai Aset & Dana Keluar + Alert Prioritas -->
     <div class="xl:col-span-3 flex flex-col gap-4">
         <div class="bg-white rounded-3xl border border-slate-200/80 p-5 text-center">
             <div class="text-xs font-semibold text-slate-500">
-                {{ $canViewPrices ? 'Total Nilai Persediaan' : 'Akurasi Stok Opname' }}
+                {{ $canViewPrices ? 'Dana Keluar (3 Bulan)' : 'Akurasi Stok Opname' }}
             </div>
-            <div class="mt-2 text-2xl font-extrabold text-slate-900">
+            <div class="mt-1.5 text-2xl font-extrabold text-slate-900">
                 @if($canViewPrices)
-                    Rp {{ number_format($totalInventoryValue, 0, ',', '.') }}
+                    Rp {{ number_format($totalDanaKeluar, 0, ',', '.') }}
                 @else
                     {{ $kpis['inventory_accuracy'] }}%
                 @endif
             </div>
-            <div class="mt-2 inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[11px] font-bold">
-                Akurasi {{ $kpis['inventory_accuracy'] }}% • {{ $totalActiveItems }} Item
-            </div>
+            @if($canViewPrices)
+                <div class="mt-2 flex items-center justify-center gap-2 text-[10px] font-semibold text-slate-500">
+                    <span>PO: Rp {{ number_format($danaKeluarPo, 0, ',', '.') }}</span>
+                    <span>•</span>
+                    <span>Distribusi: Rp {{ number_format($danaKeluarStok, 0, ',', '.') }}</span>
+                </div>
+                <div class="mt-2 inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-violet-50 text-violet-700 text-[10px] font-bold">
+                    Aset: Rp {{ number_format($totalInventoryValue, 0, ',', '.') }}
+                </div>
+            @else
+                <div class="mt-2 inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[11px] font-bold">
+                    Akurasi {{ $kpis['inventory_accuracy'] }}% • {{ $totalActiveItems }} Item
+                </div>
+            @endif
         </div>
 
         <div class="bg-white rounded-3xl border border-slate-200/80 p-4 flex-1 flex flex-col justify-between">
