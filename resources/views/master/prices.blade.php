@@ -65,7 +65,7 @@
                                         @endforeach
                                     </select>
                                     <input type="text" name="reason" placeholder="Catatan..." class="w-28 rounded-full border border-slate-200 bg-[#f4f6f9] px-3 py-1 text-xs">
-                                    <button type="submit" class="px-3.5 py-1 rounded-full bg-[#ff6b3d] text-white font-semibold hover:bg-[#e85a2c] cursor-pointer">
+                                    <button type="submit" class="px-3.5 py-1 rounded-full bg-main text-slate-900 font-semibold hover:bg-main-hover cursor-pointer">
                                         Simpan
                                     </button>
                                 </form>

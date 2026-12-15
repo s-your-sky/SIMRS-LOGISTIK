@@ -54,7 +54,7 @@
             <a href="{{ route('reports.export-csv', request()->query()) }}" class="px-3.5 py-1.5 rounded-full bg-emerald-600 text-white font-semibold hover:bg-emerald-700">
                 Unduh CSV
             </a>
-            <button type="button" onclick="window.print()" class="px-3.5 py-1.5 rounded-full bg-[#ff6b3d] text-white font-semibold hover:bg-[#e85a2c] cursor-pointer">
+            <button type="button" onclick="window.print()" class="px-3.5 py-1.5 rounded-full bg-main text-slate-900 font-semibold hover:bg-main-hover cursor-pointer">
                 Cetak PDF
             </button>
         </div>

@@ -56,7 +56,7 @@
                         <td class="px-5 py-3">
                             @foreach($tx->lines as $l)
                                 @php $qty = $l->qty_out > 0 ? $l->qty_out : $l->qty_in; @endphp
-                                <span class="inline-block mr-2 px-2 py-0.5 rounded-full bg-orange-50 text-[#ff6b3d] font-semibold text-[11px]">
+                                <span class="inline-block mr-2 px-2 py-0.5 rounded-full bg-main-soft text-main-dark font-semibold text-[11px]">
                                     {{ $l->item?->name }}: {{ $qty }} {{ $l->item?->baseUnit?->name ?? '' }}
                                 </span>
                             @endforeach

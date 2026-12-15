@@ -27,8 +27,8 @@
         <div class="flex flex-wrap gap-2 text-xs">
             <input id="ai_prompt_input" type="text" name="prompt" value="{{ old('prompt', $lastPrompt) }}" required
                    placeholder="Contoh: Pesan 10 box masker bedah untuk IGD, atau Cek stok sarung tangan di gudang..."
-                   class="flex-1 min-w-[260px] rounded-full border border-slate-200 bg-[#f4f6f9] px-5 py-3 text-sm focus:bg-white focus:border-[#ff6b3d] focus:outline-none">
-            <button type="submit" class="px-6 py-3 rounded-full bg-[#ff6b3d] hover:bg-[#e85a2c] text-white font-bold text-sm shadow-md shadow-orange-500/20 transition cursor-pointer">
+                   class="flex-1 min-w-[260px] rounded-full border border-slate-200 bg-[#f4f6f9] px-5 py-3 text-sm focus:bg-white focus:border-main focus:outline-none">
+            <button type="submit" class="px-6 py-3 rounded-full bg-main hover:bg-main-hover text-slate-900 font-bold text-sm shadow-sm transition cursor-pointer">
                 Analisis AI
             </button>
         </div>

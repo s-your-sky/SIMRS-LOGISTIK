@@ -17,7 +17,7 @@
         <a href="{{ route('reports.export-financial-csv', ['from' => $from, 'to' => $to]) }}" class="px-4 py-1.5 rounded-full bg-emerald-600 text-white font-semibold hover:bg-emerald-700">
             Unduh Excel / CSV
         </a>
-        <button type="button" onclick="window.print()" class="px-4 py-1.5 rounded-full bg-[#ff6b3d] text-white font-semibold hover:bg-[#e85a2c] cursor-pointer">
+        <button type="button" onclick="window.print()" class="px-4 py-1.5 rounded-full bg-main text-slate-900 font-semibold hover:bg-main-hover cursor-pointer">
             Cetak PDF
         </button>
     </div>
@@ -65,7 +65,7 @@
                             <div class="text-[10px] text-slate-400">{{ $div['unit_code'] }} • {{ $div['unit_type'] }}</div>
                         </td>
                         <td class="px-4 py-3 text-right font-semibold">Rp {{ number_format($div['stock_value'], 0, ',', '.') }}</td>
-                        <td class="px-5 py-3 text-right font-bold text-[#ff6b3d]">Rp {{ number_format($div['consumption_value'], 0, ',', '.') }}</td>
+                        <td class="px-5 py-3 text-right font-bold text-main-dark">Rp {{ number_format($div['consumption_value'], 0, ',', '.') }}</td>
                     </tr>
                 @endforeach
             </tbody>
