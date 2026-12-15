@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\IntegrationController;
 use App\Http\Controllers\MasterDataController;
 use App\Http\Controllers\MonitoringAnalyticsController;
 use App\Http\Controllers\ProcurementReceiptController;
@@ -60,6 +61,11 @@ Route::middleware('auth')->group(function (): void {
         Route::post('/parameters', [MasterDataController::class, 'storeParameter'])
             ->middleware('role:admin,kepala_logistik')
             ->name('parameters.store');
+
+        Route::get('/prices', [MasterDataController::class, 'prices'])->name('prices');
+        Route::post('/prices/{item}/update', [MasterDataController::class, 'updatePrice'])
+            ->middleware('role:admin,kepala_logistik,petugas_pengadaan')
+            ->name('prices.update');
     });
 
     // 3. Permintaan Barang, Distribusi & Retur
@@ -171,11 +177,20 @@ Route::middleware('auth')->group(function (): void {
         Route::post('/batches/{batch}/quarantine', [MonitoringAnalyticsController::class, 'quarantineBatch'])
             ->middleware('role:admin,kepala_logistik,petugas_gudang')
             ->name('batches.quarantine');
+
+        Route::get('/fraud', [MonitoringAnalyticsController::class, 'fraudMonitor'])->name('fraud');
     });
 
     Route::get('/reports', [MonitoringAnalyticsController::class, 'reports'])->name('reports.index');
     Route::get('/reports/export-csv', [MonitoringAnalyticsController::class, 'exportCsv'])->name('reports.export-csv');
+    Route::get('/reports/export-flow-csv', [MonitoringAnalyticsController::class, 'exportFlowCsv'])->name('reports.export-flow-csv');
+    Route::get('/reports/financial', [MonitoringAnalyticsController::class, 'financialReport'])->name('reports.financial');
+    Route::get('/reports/export-financial-csv', [MonitoringAnalyticsController::class, 'exportFinancialCsv'])->name('reports.export-financial-csv');
     Route::get('/analytics', [MonitoringAnalyticsController::class, 'analytics'])->name('analytics.index');
+
+    Route::get('/integrations/simrs', [IntegrationController::class, 'simrs'])->name('integrations.simrs');
+    Route::get('/api/v1/sync/stocks', [IntegrationController::class, 'syncStocks'])->name('api.sync.stocks');
+    Route::get('/api/v1/sync/transactions', [IntegrationController::class, 'syncTransactions'])->name('api.sync.transactions');
 
     Route::get('/settings', [SettingsController::class, 'index'])->name('settings.index');
     Route::post('/settings', [SettingsController::class, 'updateSettings'])

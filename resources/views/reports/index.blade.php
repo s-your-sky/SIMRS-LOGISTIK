@@ -1,8 +1,8 @@
 @extends('layouts.app')
 
-@section('title', 'Laporan Operasional Logistik')
-@section('header', 'Laporan Operasional Persediaan, Mutasi, Pengadaan & Ekspor Data')
-@section('subheader', 'Filter berdasarkan jenis laporan, periode tanggal, gudang, dan kategori — mendukung Ekspor CSV/Excel dan Cetak PDF (Bab 9.1 & 9.3)')
+@section('title', 'Laporan Stok')
+@section('header', 'Laporan Stok & Operasional')
+@section('subheader', 'Gudang & Divisi (Farmasi, Rawat Inap, IGD, Gizi, CSSD)')
 
 @section('content')
 <div class="no-print bg-white rounded-2xl border border-slate-200 p-4 space-y-3">
@@ -46,11 +46,16 @@
     <div class="flex flex-wrap items-center justify-between pt-2 border-t border-slate-100 text-xs">
         <span class="text-slate-500">Menampilkan <strong>{{ count($rows) }}</strong> baris data pada <strong>{{ $reportTitle }}</strong>.</span>
         <div class="flex gap-2">
-            <a href="{{ route('reports.export-csv', request()->query()) }}" class="px-3.5 py-1.5 rounded-lg bg-emerald-600 text-white font-semibold hover:bg-emerald-700">
-                ⬇ Ekspor CSV / Excel
+            @if(auth()->user()?->roleEnum()->canViewPrices())
+                <a href="{{ route('reports.financial') }}" class="px-3.5 py-1.5 rounded-full bg-violet-600 text-white font-semibold hover:bg-violet-700">
+                    Laporan Keuangan
+                </a>
+            @endif
+            <a href="{{ route('reports.export-csv', request()->query()) }}" class="px-3.5 py-1.5 rounded-full bg-emerald-600 text-white font-semibold hover:bg-emerald-700">
+                Unduh CSV
             </a>
-            <button type="button" onclick="window.print()" class="px-3.5 py-1.5 rounded-lg border border-slate-300 text-slate-700 font-semibold hover:bg-slate-50 cursor-pointer">
-                🖨 Cetak / Simpan PDF
+            <button type="button" onclick="window.print()" class="px-3.5 py-1.5 rounded-full bg-[#ff6b3d] text-white font-semibold hover:bg-[#e85a2c] cursor-pointer">
+                Cetak PDF
             </button>
         </div>
     </div>

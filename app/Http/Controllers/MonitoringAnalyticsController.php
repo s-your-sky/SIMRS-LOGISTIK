@@ -3,17 +3,22 @@
 namespace App\Http\Controllers;
 
 use App\Models\AlertAction;
+use App\Models\AuditLog;
 use App\Models\DeliveryLine;
 use App\Models\GoodsReceiptLine;
 use App\Models\HospitalUnit;
 use App\Models\InventoryAlert;
 use App\Models\InventoryBalance;
+use App\Models\InventoryTransaction;
+use App\Models\InventoryTransactionLine;
 use App\Models\Item;
 use App\Models\ItemBatch;
 use App\Models\ItemCategory;
 use App\Models\PurchaseOrder;
 use App\Models\Requisition;
+use App\Models\StockAdjustment;
 use App\Models\StockOpname;
+use App\Models\StockOpnameLine;
 use App\Models\UnitConsumption;
 use App\Models\User;
 use App\Models\Warehouse;
@@ -486,5 +491,268 @@ class MonitoringAnalyticsController extends Controller
             'headers' => $headers,
             'rows' => $rows,
         ];
+    }
+
+    /**
+     * Laporan Keuangan Logistik untuk Manajemen & Atasan (Nilai Aset, Belanja PO, Konsumsi Divisi).
+     */
+    public function financialReport(Request $request): View
+    {
+        abort_unless($request->user()?->roleEnum()->canViewPrices() ?? false, 403);
+
+        $from = $request->string('from')->toString() ?: Carbon::now()->startOfMonth()->toDateString();
+        $to = $request->string('to')->toString() ?: Carbon::now()->toDateString();
+        $fromDt = Carbon::parse($from)->startOfDay();
+        $toDt = Carbon::parse($to)->endOfDay();
+
+        $balances = InventoryBalance::query()->with(['item.category', 'item.baseUnit'])->get();
+        $warehouseAssetValue = (float) $balances->where('location_type', 'warehouse')->sum(fn ($b) => $b->physical_qty * ($b->item?->standard_cost ?? 0));
+        $unitAssetValue = (float) $balances->where('location_type', 'unit')->sum(fn ($b) => $b->physical_qty * ($b->item?->standard_cost ?? 0));
+
+        $poSpend = (float) PurchaseOrder::query()
+            ->whereBetween('order_date', [$fromDt->toDateString(), $toDt->toDateString()])
+            ->whereNotIn('status', ['cancelled', 'draft'])
+            ->sum('total_amount');
+
+        $pos = PurchaseOrder::query()
+            ->with(['supplier', 'warehouse'])
+            ->whereBetween('order_date', [$fromDt->toDateString(), $toDt->toDateString()])
+            ->orderByDesc('order_date')
+            ->get();
+
+        $units = HospitalUnit::query()->orderBy('unit_name')->get();
+        $divisionFinancials = $units->map(function (HospitalUnit $unit) use ($balances, $fromDt, $toDt): array {
+            $unitStockVal = (float) $balances
+                ->where('location_type', 'unit')
+                ->where('location_id', $unit->id)
+                ->sum(fn ($b) => $b->physical_qty * ($b->item?->standard_cost ?? 0));
+
+            $consumptionVal = (float) UnitConsumption::query()
+                ->with('item')
+                ->where('hospital_unit_id', $unit->id)
+                ->whereBetween('consumed_at', [$fromDt, $toDt])
+                ->get()
+                ->sum(fn ($c) => $c->quantity * ($c->item?->standard_cost ?? 0));
+
+            return [
+                'unit_code' => $unit->unit_code,
+                'unit_name' => $unit->unit_name,
+                'unit_type' => strtoupper($unit->unit_type),
+                'stock_value' => round($unitStockVal, 2),
+                'consumption_value' => round($consumptionVal, 2),
+            ];
+        });
+
+        $categoryValuation = ItemCategory::query()->orderBy('name')->get()->map(function (ItemCategory $cat) use ($balances): array {
+            $catBalances = $balances->filter(fn ($b) => $b->item?->category_id === $cat->id);
+            return [
+                'code' => $cat->code,
+                'name' => $cat->name,
+                'qty' => round((float) $catBalances->sum('physical_qty'), 2),
+                'value' => round((float) $catBalances->sum(fn ($b) => $b->physical_qty * ($b->item?->standard_cost ?? 0)), 2),
+            ];
+        });
+
+        return view('reports.financial', [
+            'from' => $from,
+            'to' => $to,
+            'warehouseAssetValue' => round($warehouseAssetValue, 2),
+            'unitAssetValue' => round($unitAssetValue, 2),
+            'totalAssetValue' => round($warehouseAssetValue + $unitAssetValue, 2),
+            'poSpend' => round($poSpend, 2),
+            'pos' => $pos,
+            'divisionFinancials' => $divisionFinancials,
+            'categoryValuation' => $categoryValuation,
+        ]);
+    }
+
+    /**
+     * Export Laporan Keuangan Logistik ke CSV/Excel untuk Atasan.
+     */
+    public function exportFinancialCsv(Request $request): StreamedResponse
+    {
+        abort_unless($request->user()?->roleEnum()->canViewPrices() ?? false, 403);
+
+        $from = $request->string('from')->toString() ?: Carbon::now()->startOfMonth()->toDateString();
+        $to = $request->string('to')->toString() ?: Carbon::now()->toDateString();
+        $fromDt = Carbon::parse($from)->startOfDay();
+        $toDt = Carbon::parse($to)->endOfDay();
+
+        $balances = InventoryBalance::query()->with('item')->get();
+        $units = HospitalUnit::query()->orderBy('unit_name')->get();
+        $pos = PurchaseOrder::query()
+            ->with(['supplier', 'warehouse'])
+            ->whereBetween('order_date', [$fromDt->toDateString(), $toDt->toDateString()])
+            ->orderByDesc('order_date')
+            ->get();
+
+        $filename = 'laporan-keuangan-logistik-'.now()->format('Ymd-His').'.csv';
+
+        return response()->streamDownload(function () use ($balances, $units, $pos, $fromDt, $toDt, $from, $to): void {
+            $out = fopen('php://output', 'w');
+            if ($out === false) {
+                return;
+            }
+            fwrite($out, "\xEF\xBB\xBF");
+            fputcsv($out, ['LAPORAN KEUANGAN LOGISTIK SIMRS', "Periode: {$from} s/d {$to}"]);
+            fputcsv($out, []);
+            fputcsv($out, ['RINGKASAN PER DIVISI / UNIT']);
+            fputcsv($out, ['Kode Unit', 'Divisi / Unit', 'Tipe', 'Nilai Stok Saat Ini (Rp)', 'Nilai Pemakaian Periode (Rp)']);
+
+            foreach ($units as $unit) {
+                $stockVal = (float) $balances
+                    ->where('location_type', 'unit')
+                    ->where('location_id', $unit->id)
+                    ->sum(fn ($b) => $b->physical_qty * ($b->item?->standard_cost ?? 0));
+
+                $consVal = (float) UnitConsumption::query()
+                    ->with('item')
+                    ->where('hospital_unit_id', $unit->id)
+                    ->whereBetween('consumed_at', [$fromDt, $toDt])
+                    ->get()
+                    ->sum(fn ($c) => $c->quantity * ($c->item?->standard_cost ?? 0));
+
+                fputcsv($out, [$unit->unit_code, $unit->unit_name, strtoupper($unit->unit_type), round($stockVal, 2), round($consVal, 2)]);
+            }
+
+            fputcsv($out, []);
+            fputcsv($out, ['DAFTAR PURCHASE ORDER (BELANJA)']);
+            fputcsv($out, ['Tgl PO', 'No. PO', 'Supplier', 'Gudang', 'Status', 'Total (Rp)']);
+            foreach ($pos as $po) {
+                fputcsv($out, [
+                    $po->order_date?->format('Y-m-d'),
+                    $po->po_no,
+                    $po->supplier?->name,
+                    $po->warehouse?->name,
+                    $po->status,
+                    $po->total_amount,
+                ]);
+            }
+            fclose($out);
+        }, $filename, ['Content-Type' => 'text/csv; charset=UTF-8']);
+    }
+
+    /**
+     * Anti-Fraud & Integritas Stok: Selisih Opname, Reversal, Perubahan Harga, dan Penarikan Stok per User.
+     */
+    public function fraudMonitor(Request $request): View
+    {
+        $opnameVariances = StockOpnameLine::query()
+            ->with(['stockOpname.warehouse', 'stockOpname.counter', 'item.baseUnit'])
+            ->where('difference_qty', '!=', 0)
+            ->orderByDesc('id')
+            ->limit(25)
+            ->get();
+
+        $reversals = InventoryTransaction::query()
+            ->with(['creator', 'lines.item'])
+            ->where('transaction_type', 'reversal')
+            ->orderByDesc('transaction_at')
+            ->limit(25)
+            ->get();
+
+        $withdrawals = InventoryTransaction::query()
+            ->with(['creator', 'lines.item.baseUnit'])
+            ->whereIn('transaction_type', ['issue_to_unit', 'unit_consumption', 'warehouse_transfer_out', 'adjustment_out'])
+            ->orderByDesc('transaction_at')
+            ->limit(30)
+            ->get();
+
+        $sensitiveAudits = AuditLog::query()
+            ->with('user')
+            ->whereIn('action', [
+                'update_purchase_price',
+                'reverse_transaction',
+                'approve_adjustment',
+                'create_item',
+                'toggle_item_status',
+                'update_user_role',
+            ])
+            ->orderByDesc('created_at')
+            ->limit(30)
+            ->get();
+
+        $adjustments = StockAdjustment::query()
+            ->with(['warehouse', 'creator', 'approver'])
+            ->orderByDesc('created_at')
+            ->limit(20)
+            ->get();
+
+        return view('monitoring.fraud', [
+            'opnameVariances' => $opnameVariances,
+            'reversals' => $reversals,
+            'withdrawals' => $withdrawals,
+            'sensitiveAudits' => $sensitiveAudits,
+            'adjustments' => $adjustments,
+        ]);
+    }
+
+    /**
+     * Export complete Hospital Logistics Flow (Inbound, Distribution, Consumption, Transfers, Reversals) as CSV.
+     */
+    public function exportFlowCsv(Request $request): StreamedResponse
+    {
+        $warehouses = Warehouse::query()->pluck('name', 'id');
+        $units = HospitalUnit::query()->pluck('unit_name', 'id');
+        $flowFilter = $request->string('flow_filter')->toString();
+
+        $lines = InventoryTransactionLine::query()
+            ->with(['transaction.creator', 'item.baseUnit', 'batch'])
+            ->when($flowFilter === 'inbound', fn ($q) => $q->where('qty_in', '>', 0))
+            ->when($flowFilter === 'outbound', fn ($q) => $q->where('qty_out', '>', 0))
+            ->when($flowFilter === 'consumption', fn ($q) => $q->whereHas('transaction', fn ($tq) => $tq->where('transaction_type', 'unit_consumption')))
+            ->when($flowFilter === 'reversal', fn ($q) => $q->whereHas('transaction', fn ($tq) => $tq->where('transaction_type', 'reversal')->orWhere('is_reversed', true)))
+            ->orderByDesc('id')
+            ->limit(500)
+            ->get();
+
+        $filename = 'laporan-alur-logistik-'.now()->format('Ymd-His').'.csv';
+
+        return response()->streamDownload(function () use ($lines, $warehouses, $units): void {
+            $out = fopen('php://output', 'w');
+            if ($out === false) {
+                return;
+            }
+            fwrite($out, "\xEF\xBB\xBF");
+            fputcsv($out, [
+                'Waktu',
+                'No. Transaksi',
+                'Tipe Alur',
+                'Lokasi / Divisi',
+                'Kode Barang',
+                'Nama Barang',
+                'Batch',
+                'Qty Masuk',
+                'Qty Keluar',
+                'Saldo Akhir',
+                'Satuan',
+                'Petugas / User',
+                'Status Ledger',
+            ]);
+
+            foreach ($lines as $line) {
+                $tx = $line->transaction;
+                $locName = $line->location_type === 'warehouse'
+                    ? ($warehouses[$line->location_id] ?? 'Gudang #'.$line->location_id)
+                    : ($units[$line->location_id] ?? 'Unit #'.$line->location_id);
+
+                fputcsv($out, [
+                    $tx?->transaction_date?->format('Y-m-d H:i') ?? $tx?->created_at?->format('Y-m-d H:i'),
+                    $tx?->transaction_no,
+                    $tx?->transaction_type,
+                    $locName,
+                    $line->item?->item_code,
+                    $line->item?->name,
+                    $line->batch?->batch_number ?? '-',
+                    $line->qty_in,
+                    $line->qty_out,
+                    $line->balance_after,
+                    $line->item?->baseUnit?->name ?? 'Unit',
+                    $tx?->creator?->name ?? 'System',
+                    $tx?->is_reversed ? 'REVERSED' : 'LOCKED',
+                ]);
+            }
+            fclose($out);
+        }, $filename, ['Content-Type' => 'text/csv; charset=UTF-8']);
     }
 }

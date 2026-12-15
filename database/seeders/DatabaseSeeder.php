@@ -105,6 +105,14 @@ class DatabaseSeeder extends Seeder
             ['unit_code' => 'UNT-GZI'],
             ['unit_name' => 'Instalasi Gizi & Dapur', 'unit_type' => 'penunjang', 'pic_name' => 'Lestari, S.Gz', 'track_consumption' => true, 'auto_replenish_enabled' => false]
         );
+        $unitFarmasi = HospitalUnit::query()->firstOrCreate(
+            ['unit_code' => 'UNT-FRM'],
+            ['unit_name' => 'Instalasi Farmasi RS', 'unit_type' => 'farmasi', 'pic_name' => 'apt. Nadia Kusuma, S.Farm', 'track_consumption' => true, 'auto_replenish_enabled' => true]
+        );
+        $unitCssd = HospitalUnit::query()->firstOrCreate(
+            ['unit_code' => 'UNT-CSSD'],
+            ['unit_name' => 'CSSD & Sterilisasi Sentral', 'unit_type' => 'cssd', 'pic_name' => 'Yudi Prasetyo, A.Md', 'track_consumption' => true, 'auto_replenish_enabled' => true]
+        );
 
         // 5. All 8 RBAC Demo Users (Bab 3)
         $password = Hash::make('password');

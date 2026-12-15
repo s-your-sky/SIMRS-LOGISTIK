@@ -3,9 +3,11 @@
 namespace App\Http\Controllers;
 
 use App\Models\HospitalUnit;
+use App\Models\InventoryAlert;
 use App\Models\InventoryParameter;
 use App\Models\Item;
 use App\Models\ItemCategory;
+use App\Models\ItemSupplier;
 use App\Models\Supplier;
 use App\Models\UnitOfMeasure;
 use App\Models\Warehouse;
@@ -13,6 +15,7 @@ use App\Models\WarehouseLocation;
 use App\Services\AuditService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
@@ -320,5 +323,88 @@ class MasterDataController extends Controller
         );
 
         return redirect()->route('master.parameters')->with('success', "Parameter persediaan berhasil disimpan (ROP terhitung: {$rop}).");
+    }
+
+    /**
+     * Master Harga Pembelian Logistik & Riwayat Perubahan Harga.
+     */
+    public function prices(Request $request): View
+    {
+        $query = Item::query()->with(['category', 'baseUnit', 'preferredSupplier', 'itemSuppliers.supplier']);
+
+        if ($request->filled('search')) {
+            $term = '%'.$request->string('search')->toString().'%';
+            $query->where(function ($q) use ($term): void {
+                $q->where('item_code', 'like', $term)
+                    ->orWhere('name', 'like', $term);
+            });
+        }
+
+        if ($request->filled('category_id')) {
+            $query->where('category_id', $request->integer('category_id'));
+        }
+
+        return view('master.prices', [
+            'items' => $query->orderBy('item_code')->get(),
+            'categories' => ItemCategory::query()->where('is_active', true)->orderBy('name')->get(),
+            'suppliers' => Supplier::query()->where('is_active', true)->orderBy('name')->get(),
+        ]);
+    }
+
+    /**
+     * Update standard purchase price & preferred supplier contract price with anti-fraud audit trail.
+     */
+    public function updatePrice(Request $request, Item $item): RedirectResponse
+    {
+        $validated = $request->validate([
+            'standard_cost' => ['required', 'numeric', 'min:0'],
+            'supplier_id' => ['nullable', 'exists:suppliers,id'],
+            'reason' => ['nullable', 'string', 'max:255'],
+        ]);
+
+        $oldCost = (float) $item->standard_cost;
+        $newCost = round((float) $validated['standard_cost'], 2);
+        $supplierId = $validated['supplier_id'] ?? $item->preferred_supplier_id;
+
+        $item->update([
+            'standard_cost' => $newCost,
+            'preferred_supplier_id' => $supplierId,
+        ]);
+
+        if ($supplierId !== null) {
+            ItemSupplier::query()->updateOrCreate(
+                ['item_id' => $item->id, 'supplier_id' => $supplierId],
+                ['unit_price' => $newCost, 'is_primary' => true]
+            );
+        }
+
+        $pctChange = $oldCost > 0 ? round((($newCost - $oldCost) / $oldCost) * 100, 1) : 0.0;
+
+        $this->auditService->record(
+            'update_purchase_price',
+            Item::class,
+            $item->id,
+            "Update harga {$item->item_code}: Rp ".number_format($oldCost, 0, ',', '.').' -> Rp '.number_format($newCost, 0, ',', '.').($validated['reason'] ? " ({$validated['reason']})" : ''),
+            $item->item_code,
+            ['standard_cost' => $oldCost],
+            ['standard_cost' => $newCost, 'pct_change' => $pctChange, 'reason' => $validated['reason'] ?? null],
+        );
+
+        if ($oldCost > 0 && abs($pctChange) >= 15) {
+            InventoryAlert::query()->create([
+                'alert_type' => 'price_anomaly',
+                'priority' => 'warning',
+                'item_id' => $item->id,
+                'location_type' => 'system',
+                'location_id' => 0,
+                'title' => "Anomali Harga — {$item->name}",
+                'message' => "Perubahan harga {$pctChange}% (Rp ".number_format($oldCost, 0, ',', '.').' → Rp '.number_format($newCost, 0, ',', '.').').',
+                'recommendation' => 'Verifikasi faktur supplier & ACC Kepala Logistik.',
+                'status' => 'new',
+                'triggered_at' => Carbon::now(),
+            ]);
+        }
+
+        return redirect()->route('master.prices')->with('success', "Harga {$item->item_code} diperbarui ke Rp ".number_format($newCost, 0, ',', '.').'.');
     }
 }

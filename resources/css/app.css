@@ -7,3 +7,21 @@
     --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
         'Segoe UI Symbol', 'Noto Color Emoji';
 }
+
+/* Clean SaaS styling across all module views */
+main .rounded-2xl {
+    border-radius: 1.35rem;
+    border-color: rgba(226, 232, 240, 0.8);
+}
+
+main table thead {
+    background-color: #f4f6f9;
+}
+
+main input[type="text"],
+main input[type="number"],
+main input[type="date"],
+main input[type="email"],
+main select {
+    border-color: #e2e8f0;
+}
