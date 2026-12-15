@@ -1,7 +1,7 @@
 @extends('layouts.app')
 
-@section('title', 'Asisten AI Ollama')
-@section('header', 'Asisten AI Logistik (Ollama)')
+@section('title', 'Asisten AI')
+@section('header', 'Asisten AI Logistik')
 @section('subheader', 'Otomasi Pesan Barang, Input Stok & Cek Stok Bahasa Alami')
 
 @section('content')
@@ -11,14 +11,14 @@
         <div class="flex items-center gap-3">
             <div class="w-10 h-10 rounded-2xl bg-slate-900 text-white flex items-center justify-center font-extrabold text-sm">AI</div>
             <div>
-                <div class="text-sm font-bold text-slate-900">Ollama Local LLM</div>
-                <div class="text-[11px] text-slate-400">Model aktif: <code class="font-mono text-slate-700">{{ $ollamaStatus['model'] }}</code></div>
+                <div class="text-sm font-bold text-slate-900">Asisten AI Otomasi</div>
+                <div class="text-[11px] text-slate-400">Siap membantu perintah stok &amp; panduan</div>
             </div>
         </div>
 
         <span class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-bold {{ $ollamaStatus['online'] ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-rose-50 text-rose-700 border border-rose-200' }}">
             <span class="w-2 h-2 rounded-full {{ $ollamaStatus['online'] ? 'bg-emerald-500 animate-pulse' : 'bg-rose-500' }}"></span>
-            {{ $ollamaStatus['online'] ? 'Ollama Online' : 'Ollama Offline' }}
+            {{ $ollamaStatus['online'] ? 'AI Online' : 'AI Offline' }}
         </span>
     </div>
 
@@ -57,7 +57,7 @@
         <!-- AI Reply & Parsed Action Confirmation -->
         <div class="xl:col-span-7 bg-white rounded-3xl border border-slate-200/80 p-5 space-y-4">
             <div class="flex items-center justify-between">
-                <h2 class="text-sm font-bold text-slate-900">Hasil Analisis Ollama ({{ $ollamaStatus['model'] }})</h2>
+                <h2 class="text-sm font-bold text-slate-900">Hasil Analisis AI</h2>
                 <span class="px-3 py-1 rounded-full bg-indigo-50 text-indigo-700 text-[11px] font-bold uppercase">
                     {{ str_replace('_', ' ', $preview['action']) }}
                 </span>

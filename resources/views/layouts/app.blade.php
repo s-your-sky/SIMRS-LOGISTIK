@@ -5,6 +5,14 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title', 'SIMRS Logistik') — Smart Inventory</title>
+    <script>
+        (function () {
+            const fs = localStorage.getItem('simrs_font_size');
+            if (fs && ['14px', '16px', '18px', '20px'].includes(fs)) {
+                document.documentElement.style.fontSize = fs;
+            }
+        })();
+    </script>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     <style>
         @media print {
@@ -196,6 +204,13 @@
             </div>
 
             <div class="flex flex-wrap items-center gap-2.5">
+                <!-- Font Size Adjuster -->
+                <div class="flex items-center gap-0.5 bg-[#f4f6f9] border border-slate-200 rounded-full p-0.5 text-[11px] font-bold" title="Ukuran Tulisan">
+                    <button type="button" onclick="setAppFontSize('14px')" data-fs="14px" class="fs-btn px-2 py-1 rounded-full text-slate-600 hover:bg-white transition cursor-pointer">A-</button>
+                    <button type="button" onclick="setAppFontSize('16px')" data-fs="16px" class="fs-btn px-2 py-1 rounded-full text-slate-800 hover:bg-white transition cursor-pointer">A</button>
+                    <button type="button" onclick="setAppFontSize('18px')" data-fs="18px" class="fs-btn px-2 py-1 rounded-full text-slate-800 hover:bg-white transition cursor-pointer">A+</button>
+                </div>
+
                 @if($demoSwitchUsers->isNotEmpty())
                     <form method="POST" action="{{ route('auth.quick-switch') }}" class="flex items-center gap-2 bg-[#f4f6f9] border border-slate-200 rounded-full px-3 py-1.5">
                         @csrf
@@ -277,7 +292,7 @@
                 <img src="{{ asset('images/ai-robot.jpg') }}" alt="AI Robot" class="w-9 h-9 rounded-full object-cover bg-white border border-white/20">
                 <div>
                     <div class="text-xs font-bold">Asisten AI Logistik</div>
-                    <div class="text-[10px] text-emerald-400 font-semibold">Ollama • Panduan &amp; Otomasi</div>
+                    <div class="text-[10px] text-emerald-400 font-semibold">Asisten Pintar • Panduan &amp; Otomasi</div>
                 </div>
             </div>
             <button type="button" onclick="toggleAiPopup()" title="Tutup" class="w-7 h-7 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center text-xs font-bold cursor-pointer">
@@ -298,7 +313,7 @@
             <div class="flex items-start gap-2">
                 <img src="{{ asset('images/ai-robot.jpg') }}" alt="AI" class="w-7 h-7 rounded-full object-cover bg-white border border-slate-200 flex-shrink-0">
                 <div class="bg-white border border-slate-200/80 rounded-2xl px-3.5 py-2.5 text-slate-700 shadow-2xs">
-                    Halo! Saya asisten AI Ollama. Tanya cara pakai fitur SIMRS atau ketik perintah pesan/input/cek stok.
+                    Halo! Saya Asisten AI SIMRS. Tanya cara pakai fitur atau ketik perintah pesan/input/cek stok.
                 </div>
             </div>
         </div>
@@ -327,6 +342,21 @@
         if (sidebar && window.innerWidth >= 1024 && localStorage.getItem('simrs_sidebar_collapsed') === '1') {
             sidebar.classList.add('is-collapsed');
         }
+    })();
+
+    function setAppFontSize(size) {
+        document.documentElement.style.fontSize = size;
+        localStorage.setItem('simrs_font_size', size);
+        document.querySelectorAll('.fs-btn').forEach(btn => {
+            const active = btn.getAttribute('data-fs') === size;
+            btn.classList.toggle('bg-slate-900', active);
+            btn.classList.toggle('text-white', active);
+        });
+    }
+
+    (function () {
+        const currentFs = localStorage.getItem('simrs_font_size') || '16px';
+        setAppFontSize(currentFs);
     })();
 
     function toggleSidebar() {
@@ -436,7 +466,7 @@
 
             appendAiBubble(bodyHtml, false);
         } catch (err) {
-            appendAiBubble('Gagal menghubungi AI Ollama.', false);
+            appendAiBubble('Gagal menghubungi Asisten AI.', false);
         } finally {
             btn.disabled = false;
             btn.textContent = 'Kirim';

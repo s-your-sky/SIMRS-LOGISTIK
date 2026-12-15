@@ -33,8 +33,14 @@ class UnitStockController extends Controller
         /** @var User $user */
         $user = $request->user();
 
-        $units = HospitalUnit::query()->where('is_active', true)->orderBy('unit_name')->get();
-        $defaultUnitId = $request->integer('unit_id') ?: ($user->hospital_unit_id ?? $units->first()?->id);
+        $isUnitLocked = $user->hospital_unit_id !== null && ! $user->can_access_all_locations;
+        $units = $isUnitLocked
+            ? HospitalUnit::query()->where('id', $user->hospital_unit_id)->get()
+            : HospitalUnit::query()->where('is_active', true)->orderBy('unit_name')->get();
+
+        $defaultUnitId = $isUnitLocked
+            ? (int) $user->hospital_unit_id
+            : ($request->integer('unit_id') ?: ($user->hospital_unit_id ?? $units->first()?->id));
         $selectedUnit = $units->firstWhere('id', $defaultUnitId) ?? $units->first();
 
         $replenishmentRows = $selectedUnit !== null
@@ -128,8 +134,14 @@ class UnitStockController extends Controller
         /** @var User $user */
         $user = $request->user();
 
-        $units = HospitalUnit::query()->where('is_active', true)->orderBy('unit_name')->get();
-        $selectedUnitId = $request->integer('unit_id') ?: ($user->hospital_unit_id ?? null);
+        $isUnitLocked = $user->hospital_unit_id !== null && ! $user->can_access_all_locations;
+        $units = $isUnitLocked
+            ? HospitalUnit::query()->where('id', $user->hospital_unit_id)->get()
+            : HospitalUnit::query()->where('is_active', true)->orderBy('unit_name')->get();
+
+        $selectedUnitId = $isUnitLocked
+            ? (int) $user->hospital_unit_id
+            : ($request->integer('unit_id') ?: ($user->hospital_unit_id ?? null));
 
         $consumptionsQuery = UnitConsumption::query()
             ->with(['hospitalUnit', 'item.baseUnit', 'batch', 'recorder'])

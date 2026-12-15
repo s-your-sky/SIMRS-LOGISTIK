@@ -735,6 +735,24 @@ class StockLedgerService
                 throw new DomainException('Jumlah penggunaan harus lebih dari nol.');
             }
 
+            if ($batchId === null) {
+                $candidate = InventoryBalance::query()
+                    ->leftJoin('item_batches', 'inventory_balances.batch_id', '=', 'item_batches.id')
+                    ->select('inventory_balances.*')
+                    ->where('inventory_balances.item_id', $item->id)
+                    ->where('inventory_balances.location_type', 'unit')
+                    ->where('inventory_balances.location_id', $unit->id)
+                    ->where('inventory_balances.physical_qty', '>', 0)
+                    ->orderByRaw('CASE WHEN item_batches.expiry_date IS NULL THEN 1 ELSE 0 END')
+                    ->orderBy('item_batches.expiry_date')
+                    ->lockForUpdate()
+                    ->first();
+
+                if ($candidate !== null) {
+                    $batchId = $candidate->batch_id;
+                }
+            }
+
             $balance = $this->getOrCreateBalance($item->id, 'unit', $unit->id, $batchId);
             if ($balance->availableQty() < $quantity) {
                 throw new DomainException("Stok unit {$unit->unit_name} untuk {$item->name} ({$balance->availableQty()}) tidak mencukupi jumlah konsumsi ({$quantity}).");

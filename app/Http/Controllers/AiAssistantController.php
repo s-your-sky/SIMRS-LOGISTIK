@@ -67,11 +67,16 @@ class AiAssistantController extends Controller
             ];
         }
 
+        $user = $request->user();
+        $isUnitLocked = $user?->hospital_unit_id !== null && ! ($user?->can_access_all_locations ?? false);
+
         $unit = null;
-        if (! empty($result['payload']['unit_code'])) {
+        if ($isUnitLocked) {
+            $unit = HospitalUnit::query()->find($user->hospital_unit_id);
+        } elseif (! empty($result['payload']['unit_code'])) {
             $unit = HospitalUnit::query()->where('unit_code', $result['payload']['unit_code'])->first();
         }
-        $unit ??= $request->user()?->hospitalUnit ?? HospitalUnit::query()->first();
+        $unit ??= $user?->hospitalUnit ?? HospitalUnit::query()->first();
 
         $warehouse = Warehouse::query()
             ->where('code', $result['payload']['warehouse_code'] ?? 'GDG-UTM')
@@ -123,11 +128,16 @@ class AiAssistantController extends Controller
             ];
         }
 
+        $user = $request->user();
+        $isUnitLocked = $user?->hospital_unit_id !== null && ! ($user?->can_access_all_locations ?? false);
+
         $unit = null;
-        if (! empty($result['payload']['unit_code'])) {
+        if ($isUnitLocked) {
+            $unit = HospitalUnit::query()->find($user->hospital_unit_id);
+        } elseif (! empty($result['payload']['unit_code'])) {
             $unit = HospitalUnit::query()->where('unit_code', $result['payload']['unit_code'])->first();
         }
-        $unit ??= $request->user()?->hospitalUnit ?? HospitalUnit::query()->first();
+        $unit ??= $user?->hospitalUnit ?? HospitalUnit::query()->first();
 
         $warehouse = Warehouse::query()
             ->where('code', $result['payload']['warehouse_code'] ?? 'GDG-UTM')
@@ -196,7 +206,7 @@ class AiAssistantController extends Controller
                     'needed_date' => Carbon::today()->addDay(),
                     'urgency' => in_array($validated['urgency'] ?? '', ['normal', 'high', 'emergency'], true) ? $validated['urgency'] : 'normal',
                     'status' => 'waiting_approval',
-                    'reason' => '[AI Ollama] '.($validated['reason'] ?? ''),
+                    'reason' => '[Perintah AI] '.($validated['reason'] ?? ''),
                     'is_auto_generated' => true,
                     'requested_by' => $user->id,
                 ]);
@@ -211,10 +221,10 @@ class AiAssistantController extends Controller
                     ]);
                 }
 
-                $this->auditService->record('ai_create_requisition', Requisition::class, $req->id, "AI Ollama membuat permintaan {$reqNo} (menunggu ACC)");
+                $this->auditService->record('ai_create_requisition', Requisition::class, $req->id, "[Perintah AI] Membuat permintaan {$reqNo} (menunggu ACC)");
             });
 
-            return redirect()->route('requisitions.index')->with('success', "AI berhasil membuat Permintaan Unit {$reqNo} (menunggu ACC).");
+            return redirect()->route('requisitions.index')->with('success', "[Perintah AI] Permintaan Unit {$reqNo} berhasil dibuat (menunggu ACC).");
         }
 
         if ($action === 'create_pr') {
@@ -230,7 +240,7 @@ class AiAssistantController extends Controller
                     'request_date' => Carbon::today(),
                     'priority' => ($validated['urgency'] ?? 'normal') === 'emergency' ? 'critical' : 'high',
                     'status' => 'submitted',
-                    'reason' => '[AI Ollama] '.($validated['reason'] ?? ''),
+                    'reason' => '[Perintah AI] '.($validated['reason'] ?? ''),
                     'total_estimated_amount' => 0,
                     'requested_by' => $user->id,
                 ]);
@@ -251,31 +261,38 @@ class AiAssistantController extends Controller
                 }
 
                 $pr->update(['total_estimated_amount' => $total]);
-                $this->auditService->record('ai_create_pr', PurchaseRequisition::class, $pr->id, "AI Ollama membuat PR {$prNo} (menunggu ACC)");
+                $this->auditService->record('ai_create_pr', PurchaseRequisition::class, $pr->id, "[Perintah AI] Membuat PR {$prNo} (menunggu ACC)");
             });
 
-            return redirect()->route('procurement.prs')->with('success', "AI berhasil membuat Purchase Requisition {$prNo} (menunggu ACC).");
+            return redirect()->route('procurement.prs')->with('success', "[Perintah AI] Purchase Requisition {$prNo} berhasil dibuat (menunggu ACC).");
         }
 
         if ($action === 'record_consumption') {
             abort_unless($role->canOperateUnit(), 403);
 
-            $unitId = (int) ($validated['unit_id'] ?? $user->hospital_unit_id ?? HospitalUnit::query()->value('id'));
+            $isUnitLocked = $user->hospital_unit_id !== null && ! $user->can_access_all_locations;
+            $unitId = $isUnitLocked
+                ? (int) $user->hospital_unit_id
+                : (int) ($validated['unit_id'] ?? $user->hospital_unit_id ?? HospitalUnit::query()->value('id'));
             $unit = HospitalUnit::query()->findOrFail($unitId);
 
-            foreach ($validated['items'] as $row) {
-                $item = Item::query()->findOrFail($row['item_id']);
-                $this->stockLedger->recordUnitConsumption(
-                    $unit,
-                    $item,
-                    (float) $row['qty'],
-                    null,
-                    '[AI Ollama] '.($validated['reason'] ?? ''),
-                    $user
-                );
+            try {
+                foreach ($validated['items'] as $row) {
+                    $item = Item::query()->findOrFail($row['item_id']);
+                    $this->stockLedger->recordUnitConsumption(
+                        $unit,
+                        $item,
+                        (float) $row['qty'],
+                        null,
+                        '[Perintah AI] '.($validated['reason'] ?? ''),
+                        $user
+                    );
+                }
+            } catch (\DomainException $e) {
+                return redirect()->back()->with('error', $e->getMessage());
             }
 
-            return redirect()->route('unit-stocks.consumptions')->with('success', 'AI berhasil mencatat pemakaian stok unit.');
+            return redirect()->route('unit-stocks.consumptions')->with('success', '[Perintah AI] Pemakaian stok unit berhasil dicatat.');
         }
 
         if ($action === 'create_receipt_draft') {
@@ -309,10 +326,10 @@ class AiAssistantController extends Controller
                     ]);
                 }
 
-                $this->auditService->record('ai_create_gr_draft', GoodsReceipt::class, $gr->id, "AI Ollama membuat draft penerimaan {$grNo}");
+                $this->auditService->record('ai_create_gr_draft', GoodsReceipt::class, $gr->id, "[Perintah AI] Membuat draft penerimaan {$grNo}");
             });
 
-            return redirect()->route('receipts.index')->with('success', "AI berhasil membuat Draft Penerimaan {$grNo} (siap verifikasi gudang).");
+            return redirect()->route('receipts.index')->with('success', "[Perintah AI] Draft Penerimaan {$grNo} berhasil dibuat (siap verifikasi gudang).");
         }
 
         return redirect()->route('ai.index')->with('info', 'Mode cek stok selesai.');
