@@ -33,7 +33,7 @@
         <label class="font-semibold block mb-1">Kepala Unit / PIC</label>
         <input type="text" name="pic_name" placeholder="Ns. Rina, S.Kep" class="w-full rounded-lg border border-slate-300 px-3 py-1.5">
     </div>
-    <button type="submit" class="px-4 py-1.5 rounded-lg bg-teal-600 text-white font-semibold cursor-pointer">+ Tambah Unit</button>
+    <button type="submit" class="px-4 py-1.5 rounded-lg bg-main hover:bg-main-hover text-slate-900 font-semibold cursor-pointer">+ Tambah Unit</button>
 </form>
 @endif
 
@@ -63,12 +63,12 @@
                         </span>
                     </td>
                     <td class="px-4 py-3 text-center">
-                        <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold {{ $u->auto_replenish_enabled ? 'bg-teal-100 text-teal-800' : 'bg-slate-100 text-slate-600' }}">
+                        <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold {{ $u->auto_replenish_enabled ? 'bg-main-soft text-main-dark' : 'bg-slate-100 text-slate-600' }}">
                             {{ $u->auto_replenish_enabled ? 'Aktif' : 'Manual' }}
                         </span>
                     </td>
                     <td class="px-4 py-3 text-right">
-                        <a href="{{ route('unit-stocks.index', ['unit_id' => $u->id]) }}" class="text-teal-700 font-semibold hover:underline">Stok Unit →</a>
+                        <a href="{{ route('unit-stocks.index', ['unit_id' => $u->id]) }}" class="text-main-dark font-semibold hover:underline">Stok Unit →</a>
                     </td>
                 </tr>
             @endforeach

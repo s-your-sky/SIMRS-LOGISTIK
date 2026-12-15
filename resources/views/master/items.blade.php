@@ -12,7 +12,7 @@
 
 @if($canManage)
 <details class="bg-white rounded-2xl border border-slate-200 p-5">
-    <summary class="text-sm font-bold text-teal-700 cursor-pointer">+ Tambah Master Barang Baru</summary>
+    <summary class="text-sm font-bold text-main-dark cursor-pointer">+ Tambah Master Barang Baru</summary>
     <form method="POST" action="{{ route('master.items.store') }}" class="mt-4 grid grid-cols-1 md:grid-cols-4 gap-3 text-xs">
         @csrf
         <div>
@@ -94,7 +94,7 @@
             <input type="hidden" name="status" value="active">
         </div>
         <div class="md:col-span-4 flex justify-end">
-            <button type="submit" class="px-4 py-2 rounded-xl bg-teal-600 text-white font-semibold hover:bg-teal-700 cursor-pointer">Simpan Master Barang</button>
+            <button type="submit" class="px-4 py-2 rounded-xl bg-main text-slate-900 font-semibold hover:bg-main-hover cursor-pointer">Simpan Master Barang</button>
         </div>
     </form>
 </details>

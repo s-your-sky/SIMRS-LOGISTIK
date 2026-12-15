@@ -9,7 +9,7 @@
     <div class="flex flex-wrap gap-2 text-xs">
         @foreach($warehouses as $wh)
             <a href="{{ route('warehouse.stocks', ['warehouse_id' => $wh->id]) }}"
-               class="px-3.5 py-1.5 rounded-xl font-semibold border {{ $selectedWarehouse?->id === $wh->id ? 'bg-teal-600 border-teal-600 text-white' : 'bg-white border-slate-300 text-slate-700 hover:bg-slate-50' }}">
+               class="px-3.5 py-1.5 rounded-xl font-semibold border {{ $selectedWarehouse?->id === $wh->id ? 'bg-main border-main text-slate-900' : 'bg-white border-slate-300 text-slate-700 hover:bg-slate-50' }}">
                 {{ $wh->name }} ({{ $wh->code }})
             </a>
         @endforeach

@@ -18,7 +18,7 @@
             @csrf
             <input type="text" name="code" required placeholder="Kode (BMHP)" class="rounded-lg border border-slate-300 px-2.5 py-1.5 bg-white">
             <input type="text" name="name" required placeholder="Nama Kategori" class="rounded-lg border border-slate-300 px-2.5 py-1.5 bg-white">
-            <button type="submit" class="rounded-lg bg-teal-600 text-white font-semibold px-3 py-1.5 cursor-pointer">+ Tambah</button>
+            <button type="submit" class="rounded-lg bg-main hover:bg-main-hover text-slate-900 font-semibold px-3 py-1.5 cursor-pointer">+ Tambah</button>
         </form>
         @endif
         <table class="w-full text-xs text-left">
@@ -54,7 +54,7 @@
             @csrf
             <input type="text" name="code" required placeholder="Kode (BOX)" class="rounded-lg border border-slate-300 px-2.5 py-1.5 bg-white">
             <input type="text" name="name" required placeholder="Nama Satuan" class="rounded-lg border border-slate-300 px-2.5 py-1.5 bg-white">
-            <button type="submit" class="rounded-lg bg-teal-600 text-white font-semibold px-3 py-1.5 cursor-pointer">+ Tambah</button>
+            <button type="submit" class="rounded-lg bg-main hover:bg-main-hover text-slate-900 font-semibold px-3 py-1.5 cursor-pointer">+ Tambah</button>
         </form>
         @endif
         <table class="w-full text-xs text-left">

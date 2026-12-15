@@ -30,7 +30,7 @@
             <label class="font-semibold block mb-1">Keperluan / Tindakan *</label>
             <input type="text" name="activity_purpose" required placeholder="Tindakan pasien IGD shift pagi" class="w-full rounded-lg border border-slate-300 px-3 py-1.5">
         </div>
-        <button type="submit" class="px-4 py-2 rounded-xl bg-teal-600 text-white font-semibold cursor-pointer">Catat Konsumsi</button>
+        <button type="submit" class="px-4 py-2 rounded-xl bg-main hover:bg-main-hover text-slate-900 font-semibold cursor-pointer">Catat Konsumsi</button>
     </form>
 </div>
 @endif

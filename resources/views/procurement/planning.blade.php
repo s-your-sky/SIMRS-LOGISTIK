@@ -14,7 +14,7 @@
     <div class="flex gap-2 text-xs">
         @foreach($warehouses as $wh)
             <a href="{{ route('procurement.planning', ['warehouse_id' => $wh->id]) }}"
-               class="px-3.5 py-1.5 rounded-xl font-semibold border {{ $selectedWarehouse?->id === $wh->id ? 'bg-teal-600 border-teal-600 text-white' : 'bg-white border-slate-300 text-slate-700' }}">
+               class="px-3.5 py-1.5 rounded-xl font-semibold border {{ $selectedWarehouse?->id === $wh->id ? 'bg-main border-main text-slate-900' : 'bg-white border-slate-300 text-slate-700' }}">
                 {{ $wh->name }}
             </a>
         @endforeach
@@ -29,7 +29,7 @@
     <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
         <h2 class="text-sm font-bold text-slate-900">Daftar Evaluasi &amp; Rekomendasi Pengadaan — {{ $selectedWarehouse?->name }}</h2>
         @if($canProcure)
-            <button type="submit" class="px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold cursor-pointer">
+            <button type="submit" class="px-4 py-2 rounded-xl bg-main hover:bg-main-hover text-slate-900 text-xs font-semibold cursor-pointer">
                 ⚡ Buat PR dari Item Terpilih
             </button>
         @endif
@@ -70,7 +70,7 @@
                         <td class="px-4 py-3 text-right font-bold">{{ $rec['inventory_position'] }}</td>
                         <td class="px-4 py-3 text-right text-slate-600">{{ $rec['rop'] }} / {{ $rec['target_stock'] }}</td>
                         <td class="px-4 py-3 text-right">{{ $rec['days_of_supply'] !== null ? $rec['days_of_supply'].' hr' : 'N/A' }}</td>
-                        <td class="px-4 py-3 text-right font-bold text-teal-700">
+                        <td class="px-4 py-3 text-right font-bold text-main-dark">
                             {{ $rec['recommended_order_qty'] > 0 ? '+'.$rec['recommended_order_qty'].' '.$rec['unit_name'] : '-' }}
                         </td>
                         @if($canViewPrices)

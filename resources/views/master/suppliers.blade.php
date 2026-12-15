@@ -9,7 +9,7 @@
 
 @if($canManage)
 <details class="bg-white rounded-2xl border border-slate-200 p-5">
-    <summary class="text-sm font-bold text-teal-700 cursor-pointer">+ Tambah Supplier Baru</summary>
+    <summary class="text-sm font-bold text-main-dark cursor-pointer">+ Tambah Supplier Baru</summary>
     <form method="POST" action="{{ route('master.suppliers.store') }}" class="mt-4 grid grid-cols-1 md:grid-cols-4 gap-3 text-xs">
         @csrf
         <div>
@@ -49,7 +49,7 @@
             <input type="text" name="supplied_categories" placeholder="BMHP, Linen Medis" class="w-full rounded-lg border border-slate-300 px-3 py-1.5">
         </div>
         <div class="md:col-span-4 flex justify-end">
-            <button type="submit" class="px-4 py-2 rounded-xl bg-teal-600 text-white font-semibold cursor-pointer">Simpan Supplier</button>
+            <button type="submit" class="px-4 py-2 rounded-xl bg-main hover:bg-main-hover text-slate-900 font-semibold cursor-pointer">Simpan Supplier</button>
         </div>
     </form>
 </details>
@@ -80,7 +80,7 @@
                         <div class="text-[11px] text-slate-400">{{ $sp->phone }}</div>
                     </td>
                     <td class="px-4 py-3">{{ $sp->supplied_categories ?: 'Umum' }}</td>
-                    <td class="px-4 py-3 text-center font-semibold text-teal-700">{{ $sp->lead_time_days }} hari</td>
+                    <td class="px-4 py-3 text-center font-semibold text-main-dark">{{ $sp->lead_time_days }} hari</td>
                     <td class="px-4 py-3 text-right font-semibold">{{ $sp->purchase_orders_count }}</td>
                 </tr>
             @endforeach

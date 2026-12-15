@@ -45,7 +45,7 @@
             <input type="text" name="reason" required placeholder="Redistribusi stok satelit" class="w-full rounded-lg border border-slate-300 px-3 py-1.5">
         </div>
         <div class="md:col-span-6 flex justify-end">
-            <button type="submit" class="px-4 py-2 rounded-xl bg-teal-600 text-white font-semibold cursor-pointer">Kirim Mutasi Gudang</button>
+            <button type="submit" class="px-4 py-2 rounded-xl bg-main hover:bg-main-hover text-slate-900 font-semibold cursor-pointer">Kirim Mutasi Gudang</button>
         </div>
     </form>
 </div>

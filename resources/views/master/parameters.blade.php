@@ -71,7 +71,7 @@
             <input type="number" step="0.01" name="reorder_point" placeholder="Otomatis dihitung" class="w-full rounded-lg border border-slate-300 px-3 py-1.5">
         </div>
         <div class="md:col-span-3 flex items-end justify-end">
-            <button type="submit" class="px-4 py-2 rounded-xl bg-teal-600 text-white font-semibold cursor-pointer">Simpan &amp; Hitung ROP</button>
+            <button type="submit" class="px-4 py-2 rounded-xl bg-main hover:bg-main-hover text-slate-900 font-semibold cursor-pointer">Simpan &amp; Hitung ROP</button>
         </div>
     </form>
 </div>
@@ -110,7 +110,7 @@
                     @endphp
                     <tr class="hover:bg-slate-50">
                         <td class="px-4 py-3">
-                            <span class="px-2 py-0.5 rounded text-[10px] font-bold uppercase {{ $p->location_type === 'warehouse' ? 'bg-indigo-50 text-indigo-700' : 'bg-teal-50 text-teal-700' }}">{{ $p->location_type }}</span>
+                            <span class="px-2 py-0.5 rounded text-[10px] font-bold uppercase {{ $p->location_type === 'warehouse' ? 'bg-indigo-50 text-indigo-700' : 'bg-main-soft text-main-dark' }}">{{ $p->location_type }}</span>
                             <span class="font-semibold text-slate-900 ml-1">{{ $locName }}</span>
                         </td>
                         <td class="px-4 py-3 font-medium text-slate-900">{{ $p->item?->name }} <span class="text-slate-400">({{ $p->item?->baseUnit?->name }})</span></td>
@@ -119,7 +119,7 @@
                         <td class="px-4 py-3 text-right">{{ $p->safety_stock }}</td>
                         <td class="px-4 py-3 text-right">{{ $p->min_stock }}</td>
                         <td class="px-4 py-3 text-right font-bold text-amber-700">{{ $p->reorder_point }}</td>
-                        <td class="px-4 py-3 text-right font-semibold text-teal-700">{{ $p->target_stock ?: $p->max_stock }}</td>
+                        <td class="px-4 py-3 text-right font-semibold text-main-dark">{{ $p->target_stock ?: $p->max_stock }}</td>
                         <td class="px-4 py-3 text-slate-500">{{ $p->usage_source }}</td>
                     </tr>
                 @endforeach

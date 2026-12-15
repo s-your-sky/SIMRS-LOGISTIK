@@ -22,7 +22,7 @@
             <a href="{{ route('unit-stocks.consumptions', ['unit_id' => $selectedUnit->id]) }}" class="px-3 py-1.5 rounded-lg border border-slate-300 font-semibold text-slate-700">Catat Konsumsi Unit</a>
             <form method="POST" action="{{ route('unit-stocks.replenish', $selectedUnit) }}">
                 @csrf
-                <button type="submit" class="px-3.5 py-1.5 rounded-lg bg-teal-600 text-white font-semibold hover:bg-teal-700 cursor-pointer">
+                <button type="submit" class="px-3.5 py-1.5 rounded-lg bg-main text-slate-900 font-semibold hover:bg-main-hover cursor-pointer">
                     ⚡ Buat Permintaan Replenishment Otomatis
                 </button>
             </form>

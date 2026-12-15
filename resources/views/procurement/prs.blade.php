@@ -13,7 +13,7 @@
 
 @if($canProcure)
 <details class="bg-white rounded-2xl border border-slate-200 p-5">
-    <summary class="text-sm font-bold text-teal-700 cursor-pointer">+ Buat Purchase Requisition (PR) Manual</summary>
+    <summary class="text-sm font-bold text-main-dark cursor-pointer">+ Buat Purchase Requisition (PR) Manual</summary>
     <form method="POST" action="{{ route('procurement.prs.store') }}" class="mt-4 grid grid-cols-1 md:grid-cols-6 gap-3 text-xs items-end">
         @csrf
         <div>
@@ -49,7 +49,7 @@
             <input type="text" name="reason" required placeholder="Pemenuhan ROP bulanan" class="w-full rounded-lg border border-slate-300 px-3 py-1.5">
         </div>
         <div class="md:col-span-6 flex justify-end">
-            <button type="submit" class="px-4 py-2 rounded-xl bg-teal-600 text-white font-semibold cursor-pointer">Simpan &amp; Ajukan PR</button>
+            <button type="submit" class="px-4 py-2 rounded-xl bg-main hover:bg-main-hover text-slate-900 font-semibold cursor-pointer">Simpan &amp; Ajukan PR</button>
         </div>
     </form>
 </details>
@@ -64,7 +64,7 @@
                         <span class="font-mono text-sm font-bold text-slate-900">{{ $pr->pr_no }}</span>
                         <span class="px-2 py-0.5 rounded bg-slate-100 font-semibold">{{ $pr->warehouse?->name }}</span>
                         @if($pr->is_auto_recommended)
-                            <span class="px-2 py-0.5 rounded bg-teal-100 text-teal-800 font-bold text-[10px]">SMART RECOMMENDATION</span>
+                            <span class="px-2 py-0.5 rounded bg-main-soft text-main-dark font-bold text-[10px]">SMART RECOMMENDATION</span>
                         @endif
                     </div>
                     <div class="flex items-center gap-2">
