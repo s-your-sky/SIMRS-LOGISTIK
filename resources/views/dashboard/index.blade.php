@@ -29,6 +29,10 @@
             </select>
         </form>
 
+        <a href="{{ route('ai.index') }}" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#ff6b3d] text-white font-semibold hover:bg-[#e85a2c] transition">
+            <span>AI Ollama</span>
+        </a>
+
         <a href="{{ route('reports.export-flow-csv', ['flow_filter' => $flowFilter]) }}" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-white border border-slate-200 text-slate-800 font-semibold hover:bg-slate-50 transition">
             <span>Export CSV</span>
         </a>

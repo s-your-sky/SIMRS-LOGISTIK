@@ -64,6 +64,10 @@
                         <span class="px-2 py-0.5 text-[10px] rounded-full {{ request()->routeIs('monitoring.alerts*') ? 'bg-white text-[#ff6b3d]' : 'bg-rose-500/20 text-rose-300' }} font-bold">{{ $activeAlertCount }}</span>
                     @endif
                 </a>
+                <a href="{{ route('ai.index') }}" class="flex items-center justify-between px-3 py-2 rounded-full font-medium transition {{ request()->routeIs('ai.*') ? 'bg-[#ff6b3d] text-white shadow-md shadow-orange-500/20' : 'text-slate-300 hover:bg-white/5 hover:text-white' }}">
+                    <span>Asisten AI (Ollama)</span>
+                    <span class="px-2 py-0.5 text-[9px] rounded-full bg-emerald-500/20 text-emerald-300 font-bold">LLM</span>
+                </a>
             </div>
 
             <!-- Operasional -->

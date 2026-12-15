@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AiAssistantController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\IntegrationController;
@@ -195,6 +196,11 @@ Route::middleware('auth')->group(function (): void {
     Route::get('/integrations/simrs', [IntegrationController::class, 'simrs'])->name('integrations.simrs');
     Route::get('/api/v1/sync/stocks', [IntegrationController::class, 'syncStocks'])->name('api.sync.stocks');
     Route::get('/api/v1/sync/transactions', [IntegrationController::class, 'syncTransactions'])->name('api.sync.transactions');
+
+    // Asisten AI (Ollama)
+    Route::get('/ai-assistant', [AiAssistantController::class, 'index'])->name('ai.index');
+    Route::post('/ai-assistant/parse', [AiAssistantController::class, 'parse'])->name('ai.parse');
+    Route::post('/ai-assistant/execute', [AiAssistantController::class, 'execute'])->name('ai.execute');
 
     Route::get('/settings', [SettingsController::class, 'index'])->name('settings.index');
     Route::post('/settings', [SettingsController::class, 'updateSettings'])
