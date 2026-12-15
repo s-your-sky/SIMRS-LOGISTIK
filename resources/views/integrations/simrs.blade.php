@@ -35,7 +35,7 @@
                 <div class="font-bold text-slate-900">Sync Ledger Transaksi (Terkunci)</div>
                 <code class="text-[11px] text-slate-500">GET /api/v1/sync/transactions</code>
             </div>
-            <a href="{{ route('api.sync.transactions') }}" target="_blank" class="px-3.5 py-1.5 rounded-full bg-[#ff6b3d] text-white font-semibold">Test JSON</a>
+            <a href="{{ route('api.sync.transactions') }}" target="_blank" class="px-3.5 py-1.5 rounded-full bg-main hover:bg-main-hover text-slate-900 font-semibold transition">Test JSON</a>
         </div>
     </div>
 </div>

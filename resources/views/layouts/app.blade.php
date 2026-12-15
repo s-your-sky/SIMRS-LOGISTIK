@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="id" class="h-full bg-[#f4f6f9]">
+<html lang="id" class="h-full bg-app-bg">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -25,7 +25,7 @@
         }
     </style>
 </head>
-<body class="h-full font-sans text-slate-800 antialiased bg-[#f4f6f9]">
+<body class="h-full font-sans text-slate-800 antialiased bg-app-bg">
 @php
     /** @var \App\Models\User|null $currentUser */
     $currentUser = auth()->user();
@@ -39,12 +39,17 @@
 @endphp
 
 <div class="min-h-screen flex flex-col lg:flex-row">
+    <!-- Mobile Sidebar Backdrop -->
+    <div id="sidebar-backdrop"
+        class="no-print fixed inset-0 z-30 bg-slate-900/50 backdrop-blur-[1px] hidden lg:hidden"
+        aria-hidden="true"></div>
+
     <!-- Dark Slate Sidebar -->
-    <aside id="app-sidebar" class="no-print hidden lg:flex w-full lg:w-64 bg-[#1d2128] text-slate-300 flex-shrink-0 flex-col">
+    <aside id="app-sidebar" class="no-print fixed inset-y-0 left-0 z-40 w-64 max-w-[85vw] -translate-x-full transition-transform duration-200 ease-in-out lg:sticky lg:top-0 lg:bottom-auto lg:h-screen lg:translate-x-0 bg-[#1d2128] text-slate-300 flex-shrink-0 flex flex-col">
         <!-- Brand / User Profile Card -->
         <div class="px-4 pt-5 pb-4 border-b border-white/10 flex items-center justify-between gap-2">
             <a href="{{ route('dashboard') }}" class="flex-1 flex items-center gap-3 px-2 py-2 rounded-2xl bg-white/5 border border-white/10 min-w-0">
-                <div class="w-9 h-9 rounded-xl bg-[#ff6b3d] flex items-center justify-center text-white font-extrabold text-sm shadow-sm flex-shrink-0">
+                <div class="w-9 h-9 rounded-xl bg-main flex items-center justify-center text-slate-900 font-extrabold text-sm shadow-sm flex-shrink-0">
                     RS
                 </div>
                 <div class="min-w-0">
@@ -69,7 +74,7 @@
             <!-- Overview -->
             <div class="space-y-1">
                 <div class="px-3 text-[10px] font-semibold uppercase tracking-wider text-slate-500">Utama</div>
-                <a href="{{ route('dashboard') }}" class="flex items-center justify-between px-3 py-2.5 rounded-full font-medium transition {{ request()->routeIs('dashboard') ? 'bg-[#ff6b3d] text-white shadow-md shadow-orange-500/20' : 'text-slate-300 hover:bg-white/5 hover:text-white' }}">
+                <a href="{{ route('dashboard') }}" class="flex items-center justify-between px-3 py-2.5 rounded-full font-medium transition {{ request()->routeIs('dashboard') ? 'bg-main text-slate-900 font-semibold shadow-sm' : 'text-slate-300 hover:bg-white/5 hover:text-white' }}">
                     <span>Dashboard</span>
                     @if($criticalAlertCount > 0 && ! $isUnitRole)
                         <span class="px-2 py-0.5 text-[10px] rounded-full bg-rose-500 text-white font-bold">{{ $criticalAlertCount }}</span>
@@ -179,7 +184,7 @@
         <!-- Clean Top Header -->
         <header class="no-print bg-white/90 backdrop-blur border-b border-slate-200/80 px-6 py-3.5 flex flex-wrap items-center justify-between gap-4 sticky top-0 z-20">
             <div class="flex items-center gap-3">
-                <button type="button" onclick="toggleSidebar()" title="Tampilkan / Sembunyikan Menu" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#f4f6f9] hover:bg-slate-200/70 border border-slate-200 text-xs font-semibold text-slate-700 transition cursor-pointer">
+                <button type="button" id="sidebar-open-btn" onclick="toggleSidebar()" aria-controls="app-sidebar" aria-expanded="false" title="Tampilkan / Sembunyikan Menu" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-main hover:bg-main-hover border border-main text-xs font-semibold text-slate-900 transition cursor-pointer">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/></svg>
                     <span>Menu</span>
                 </button>
@@ -319,7 +324,7 @@
 <script>
     (function () {
         const sidebar = document.getElementById('app-sidebar');
-        if (sidebar && localStorage.getItem('simrs_sidebar_collapsed') === '1') {
+        if (sidebar && window.innerWidth >= 1024 && localStorage.getItem('simrs_sidebar_collapsed') === '1') {
             sidebar.classList.add('is-collapsed');
         }
     })();

@@ -20,11 +20,11 @@
     </div>
 
     <div class="flex flex-wrap items-center gap-2 text-xs">
-        <form method="GET" action="{{ route('dashboard') }}" class="flex items-center gap-1.5 bg-white border border-slate-200 rounded-full px-3 py-1.5">
-            <select name="warehouse_id" onchange="this.form.submit()" class="bg-transparent font-semibold text-slate-700 focus:outline-none cursor-pointer">
-                <option value="">Semua Gudang</option>
+        <form method="GET" action="{{ route('dashboard') }}" class="flex items-center gap-1.5 bg-main hover:bg-main-hover border border-main rounded-full px-3 py-1.5 transition">
+            <select name="warehouse_id" onchange="this.form.submit()" class="bg-transparent font-semibold text-slate-900 focus:outline-none cursor-pointer">
+                <option value="" class="bg-white text-slate-800">Semua Gudang</option>
                 @foreach($warehouses as $wh)
-                    <option value="{{ $wh->id }}" @selected($selectedWarehouseId === $wh->id)>{{ $wh->name }}</option>
+                    <option value="{{ $wh->id }}" class="bg-white text-slate-800" @selected($selectedWarehouseId === $wh->id)>{{ $wh->name }}</option>
                 @endforeach
             </select>
         </form>
@@ -92,14 +92,14 @@
         <div class="mt-1 text-[10px] font-semibold text-emerald-600">On-Time: {{ $kpis['supplier_on_time_rate'] }}%</div>
     </a>
 
-    <!-- Warm Orange Highlight Card (Photo 2 Top-Right Style) -->
-    <a href="{{ route('monitoring.batches') }}" class="rounded-3xl bg-[#ff6b3d] text-white p-4 shadow-md shadow-orange-500/20 hover:bg-[#e85a2c] transition">
+    <!-- Main Color Highlight Card (Photo 2 Top-Right Style) -->
+    <a href="{{ route('monitoring.batches') }}" class="rounded-3xl bg-main text-slate-900 p-4 shadow-sm hover:bg-main-hover transition">
         <div class="flex items-center justify-between">
-            <span class="text-[11px] font-semibold text-orange-100">FEFO &amp; Expiry</span>
-            <span class="w-7 h-7 rounded-xl bg-white/20 text-white flex items-center justify-center text-xs font-bold">↗</span>
+            <span class="text-[11px] font-semibold text-slate-800">FEFO &amp; Expiry</span>
+            <span class="w-7 h-7 rounded-xl bg-white/40 text-slate-900 flex items-center justify-center text-xs font-bold">↗</span>
         </div>
-        <div class="mt-2 text-2xl font-extrabold">{{ $nearExpiryCount }} <span class="text-xs font-medium text-orange-100">Near Exp</span></div>
-        <div class="mt-1 text-[10px] font-semibold text-orange-100">Blokir/Exp: {{ $expiredOrQuarantineCount }} batch</div>
+        <div class="mt-2 text-2xl font-extrabold">{{ $nearExpiryCount }} <span class="text-xs font-medium text-slate-800">Near Exp</span></div>
+        <div class="mt-1 text-[10px] font-semibold text-slate-800">Blokir/Exp: {{ $expiredOrQuarantineCount }} batch</div>
     </a>
 </div>
 
@@ -129,7 +129,7 @@
                 <div class="flex-1 flex flex-col items-center gap-1.5 h-full justify-end">
                     <div class="w-full flex items-end justify-center gap-1 h-full">
                         <div title="Masuk: {{ $day['inbound'] }}" class="w-3 rounded-t-full bg-slate-900 transition-all" style="height: {{ $inH }}%"></div>
-                        <div title="Keluar: {{ $day['outbound'] }}" class="w-3 rounded-t-full bg-[#ff6b3d]/85 transition-all" style="height: {{ $outH }}%"></div>
+                        <div title="Keluar: {{ $day['outbound'] }}" class="w-3 rounded-t-full bg-main transition-all" style="height: {{ $outH }}%"></div>
                     </div>
                     <span class="text-[10px] font-medium text-slate-400">{{ $day['label'] }}</span>
                 </div>
@@ -169,7 +169,7 @@
         <div class="bg-white rounded-3xl border border-slate-200/80 p-4 flex-1 flex flex-col justify-between">
             <div class="flex items-center justify-between mb-2">
                 <span class="text-xs font-bold text-slate-900">Alert Prioritas</span>
-                <a href="{{ route('monitoring.alerts') }}" class="text-[11px] font-semibold text-[#ff6b3d] hover:underline">Semua →</a>
+                <a href="{{ route('monitoring.alerts') }}" class="text-[11px] font-semibold text-main-dark hover:underline">Semua →</a>
             </div>
             <div class="space-y-2">
                 @forelse($activeAlerts->take(3) as $alert)
@@ -185,7 +185,7 @@
                             <span class="px-1.5 py-0.5 rounded-full text-[9px] font-bold uppercase {{ $pColor }}">{{ $alert->priority }}</span>
                             <div class="text-[11px] font-bold text-slate-900 truncate mt-0.5">{{ $alert->title }}</div>
                         </div>
-                        <a href="{{ route('monitoring.alerts') }}" class="text-[10px] font-bold text-[#ff6b3d] whitespace-nowrap">Cek →</a>
+                        <a href="{{ route('monitoring.alerts') }}" class="text-[10px] font-bold text-main-dark whitespace-nowrap">Cek →</a>
                     </div>
                 @empty
                     <div class="text-xs text-slate-400 text-center py-4">Tidak ada alert aktif.</div>
@@ -201,7 +201,7 @@
                 <h3 class="text-sm font-bold text-slate-900">Tracking Distribusi</h3>
                 <div class="text-[11px] text-slate-400">Alur pengiriman ke divisi</div>
             </div>
-            <a href="{{ route('distributions.index') }}" class="px-3 py-1 rounded-full bg-[#f4f6f9] text-[11px] font-semibold text-slate-700 hover:bg-slate-200/70">Detail</a>
+            <a href="{{ route('distributions.index') }}" class="px-3 py-1 rounded-full bg-main text-[11px] font-semibold text-slate-900 hover:bg-main-hover transition">Detail</a>
         </div>
 
         @if($latestDelivery)
@@ -222,7 +222,7 @@
                     <div class="text-[11px] text-slate-400">Pemohon: {{ $latestDelivery->requisition?->requester?->name ?? '-' }}</div>
                 </div>
                 <div class="relative">
-                    <span class="w-2.5 h-2.5 rounded-full bg-[#ff6b3d] absolute -left-[21px] top-1"></span>
+                    <span class="w-2.5 h-2.5 rounded-full bg-main absolute -left-[21px] top-1"></span>
                     <div class="font-bold text-slate-900">ACC &amp; Picking FEFO</div>
                     <div class="text-[11px] text-slate-400">Petugas: {{ $latestDelivery->dispatcher?->name ?? 'Gudang' }}</div>
                 </div>
@@ -285,7 +285,7 @@
                     <tr class="hover:bg-slate-50/70">
                         <td class="px-5 py-3 font-mono font-bold text-slate-900">{{ $tx?->transaction_no }}</td>
                         <td class="px-4 py-3">
-                            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold {{ $isOut ? 'bg-orange-50 text-[#ff6b3d]' : 'bg-emerald-50 text-emerald-700' }}">
+                            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold {{ $isOut ? 'bg-main-soft text-main-dark' : 'bg-emerald-50 text-emerald-700' }}">
                                 {{ $tx?->transaction_type }}
                             </span>
                         </td>
@@ -294,7 +294,7 @@
                             <div class="text-[10px] text-slate-400">Batch: {{ $line->batch?->batch_number ?? '-' }}</div>
                         </td>
                         <td class="px-4 py-3 text-slate-600">{{ $locName }}</td>
-                        <td class="px-4 py-3 text-right font-bold {{ $isOut ? 'text-[#ff6b3d]' : 'text-emerald-700' }}">
+                        <td class="px-4 py-3 text-right font-bold {{ $isOut ? 'text-main-dark' : 'text-emerald-700' }}">
                             {{ $isOut ? '-' : '+' }}{{ $qtyVal }} {{ $line->item?->baseUnit?->name ?? '' }}
                         </td>
                         <td class="px-4 py-3 font-semibold text-slate-800">{{ $tx?->creator?->name ?? 'System' }}</td>
@@ -337,7 +337,7 @@
         <div class="lg:col-span-2 border-b lg:border-b-0 lg:border-r border-slate-100 p-3 flex lg:flex-col gap-2 overflow-x-auto bg-[#fafbfc]">
             <a href="{{ route('dashboard', array_merge(request()->query(), ['chat_channel' => 'all'])) }}#team-chat"
                class="flex items-center gap-2 p-2 rounded-2xl transition {{ $chatChannel === 'all' ? 'bg-slate-900 text-white' : 'hover:bg-slate-100 text-slate-700' }}">
-                <span class="w-8 h-8 rounded-full bg-[#ff6b3d] text-white flex items-center justify-center text-[10px] font-bold flex-shrink-0">ALL</span>
+                <span class="w-8 h-8 rounded-full bg-main text-slate-900 flex items-center justify-center text-[10px] font-bold flex-shrink-0">ALL</span>
                 <span class="text-[11px] font-semibold truncate">Semua</span>
             </a>
             @foreach($workspace['chat_contacts'] as $contact)
@@ -395,8 +395,8 @@
                     @endforeach
                 </select>
                 <input type="text" name="message" required placeholder="Type your message..."
-                       class="flex-1 min-w-[200px] rounded-full border border-slate-200 bg-[#f4f6f9] px-4 py-2 focus:bg-white focus:border-[#ff6b3d] focus:outline-none">
-                <button type="submit" class="px-5 py-2 rounded-full bg-[#ff6b3d] text-white font-semibold hover:bg-[#e85a2c] transition cursor-pointer">
+                       class="flex-1 min-w-[200px] rounded-full border border-slate-200 bg-[#f4f6f9] px-4 py-2 focus:bg-white focus:border-main focus:outline-none">
+                <button type="submit" class="px-5 py-2 rounded-full bg-main text-slate-900 font-semibold hover:bg-main-hover transition cursor-pointer">
                     Kirim
                 </button>
             </form>
@@ -410,14 +410,14 @@
     <div class="bg-white rounded-3xl border border-slate-200/80 overflow-hidden flex flex-col">
         <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
             <h3 class="text-sm font-bold text-slate-900">Task ({{ $isAdminRole ? 'Semua Role' : $user?->roleEnum()->label() }})</h3>
-            <span class="text-[11px] font-semibold text-[#ff6b3d]">{{ $workspace['tasks']->where('is_completed', false)->count() }} Aktif</span>
+            <span class="text-[11px] font-semibold text-main-dark">{{ $workspace['tasks']->where('is_completed', false)->count() }} Aktif</span>
         </div>
 
         <div class="divide-y divide-slate-100 flex-1">
             @forelse($workspace['tasks'] as $task)
                 @php
                     $tBadge = match($task->priority) {
-                        'high' => 'bg-orange-100 text-[#ff6b3d]',
+                        'high' => 'bg-orange-100 text-orange-700',
                         'medium' => 'bg-amber-100 text-amber-700',
                         default => 'bg-emerald-100 text-emerald-700',
                     };
