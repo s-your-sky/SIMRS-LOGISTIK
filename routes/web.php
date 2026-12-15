@@ -10,6 +10,7 @@ use App\Http\Controllers\RequisitionDistributionController;
 use App\Http\Controllers\SettingsController;
 use App\Http\Controllers\UnitStockController;
 use App\Http\Controllers\WarehouseStockController;
+use App\Http\Controllers\WorkspaceController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
@@ -18,8 +19,11 @@ Route::post('/auth/quick-switch', [AuthController::class, 'quickSwitch'])->name(
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
 Route::middleware('auth')->group(function (): void {
-    // 1. Dashboard
+    // 1. Dashboard & Role Workspace
     Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
+    Route::post('/workspace/chat', [WorkspaceController::class, 'storeMessage'])->name('workspace.chat.store');
+    Route::post('/workspace/tasks', [WorkspaceController::class, 'storeTask'])->name('workspace.tasks.store');
+    Route::post('/workspace/tasks/{task}/toggle', [WorkspaceController::class, 'toggleTask'])->name('workspace.tasks.toggle');
 
     // 2. Master Data
     Route::prefix('master')->name('master.')->group(function (): void {

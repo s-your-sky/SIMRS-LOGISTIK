@@ -290,4 +290,201 @@
         </table>
     </div>
 </div>
+
+<!-- Role-Based Workspace: Team Conversations (Chat) + Task + Activities + Notification -->
+@php
+    $isAdminRole = $user?->roleEnum() === \App\Enums\UserRole::Admin;
+@endphp
+
+<!-- Team Conversations (Chat) -->
+<div id="team-chat" class="bg-white rounded-3xl border border-slate-200/80 overflow-hidden">
+    <div class="px-5 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5">
+            <span class="w-8 h-8 rounded-full bg-indigo-50 text-indigo-600 flex items-center justify-center text-xs font-bold">💬</span>
+            <div>
+                <h3 class="text-sm font-bold text-slate-900">Team Conversations</h3>
+                <div class="text-[11px] text-slate-400">
+                    {{ $isAdminRole ? 'Admin: Semua Channel Role' : 'Channel: '.$user?->roleEnum()->label().' & Broadcast' }}
+                </div>
+            </div>
+        </div>
+        <span class="px-3 py-1 rounded-full bg-[#f4f6f9] text-[11px] font-semibold text-slate-600">
+            {{ $workspace['chat_messages']->count() }} Pesan
+        </span>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-12">
+        <!-- Left Avatar / Role Rail -->
+        <div class="lg:col-span-2 border-b lg:border-b-0 lg:border-r border-slate-100 p-3 flex lg:flex-col gap-2 overflow-x-auto bg-[#fafbfc]">
+            <a href="{{ route('dashboard', array_merge(request()->query(), ['chat_channel' => 'all'])) }}#team-chat"
+               class="flex items-center gap-2 p-2 rounded-2xl transition {{ $chatChannel === 'all' ? 'bg-slate-900 text-white' : 'hover:bg-slate-100 text-slate-700' }}">
+                <span class="w-8 h-8 rounded-full bg-[#ff6b3d] text-white flex items-center justify-center text-[10px] font-bold flex-shrink-0">ALL</span>
+                <span class="text-[11px] font-semibold truncate">Semua</span>
+            </a>
+            @foreach($workspace['chat_contacts'] as $contact)
+                @php
+                    $cRoleVal = $contact->roleEnum()->value;
+                    $activeChan = $chatChannel === $cRoleVal;
+                @endphp
+                <a href="{{ route('dashboard', array_merge(request()->query(), ['chat_channel' => $cRoleVal])) }}#team-chat"
+                   title="{{ $contact->name }} ({{ $contact->roleEnum()->label() }})"
+                   class="flex items-center gap-2 p-2 rounded-2xl transition {{ $activeChan ? 'bg-slate-900 text-white' : 'hover:bg-slate-100 text-slate-700' }}">
+                    <span class="w-8 h-8 rounded-full bg-indigo-100 text-indigo-700 flex items-center justify-center text-[10px] font-bold flex-shrink-0">
+                        {{ strtoupper(substr($contact->name, 0, 2)) }}
+                    </span>
+                    <div class="min-w-0 hidden lg:block">
+                        <div class="text-[11px] font-bold truncate">{{ $contact->roleEnum()->label() }}</div>
+                        <div class="text-[10px] opacity-70 truncate">{{ $contact->name }}</div>
+                    </div>
+                </a>
+            @endforeach
+        </div>
+
+        <!-- Chat Messages + Input -->
+        <div class="lg:col-span-10 flex flex-col justify-between">
+            <div class="p-5 space-y-3 max-h-72 overflow-y-auto bg-[#f8fafc]">
+                @forelse($workspace['chat_messages'] as $msg)
+                    @php
+                        $isMine = $msg->sender_id === $user?->id;
+                    @endphp
+                    <div class="flex items-end gap-2.5 {{ $isMine ? 'justify-end' : 'justify-start' }}">
+                        @if(! $isMine)
+                            <div class="w-8 h-8 rounded-full bg-slate-900 text-white flex items-center justify-center text-[10px] font-bold flex-shrink-0">
+                                {{ strtoupper(substr($msg->sender?->name ?? 'US', 0, 2)) }}
+                            </div>
+                        @endif
+                        <div class="max-w-md rounded-2xl px-4 py-2.5 text-xs shadow-2xs {{ $isMine ? 'bg-slate-900 text-white' : 'bg-white border border-slate-200/80 text-slate-800' }}">
+                            <div class="flex items-center gap-2 mb-1 text-[10px] {{ $isMine ? 'text-slate-300' : 'text-slate-400' }}">
+                                <span class="font-bold">{{ $msg->sender?->name ?? 'User' }}</span>
+                                <span>• {{ $msg->target_role === 'all' ? 'Semua' : $msg->target_role }}</span>
+                            </div>
+                            <div>{{ $msg->message }}</div>
+                            <div class="text-[9px] mt-1 text-right {{ $isMine ? 'text-slate-400' : 'text-slate-400' }}">{{ $msg->created_at?->diffForHumans() }}</div>
+                        </div>
+                    </div>
+                @empty
+                    <div class="text-center text-xs text-slate-400 py-8">Belum ada pesan untuk peran ini.</div>
+                @endforelse
+            </div>
+
+            <form method="POST" action="{{ route('workspace.chat.store') }}" class="p-3.5 border-t border-slate-100 bg-white flex flex-wrap items-center gap-2 text-xs">
+                @csrf
+                <select name="target_role" class="rounded-full border border-slate-200 bg-[#f4f6f9] px-3 py-2 font-semibold text-slate-700 focus:outline-none">
+                    <option value="all">Ke: Semua Tim</option>
+                    @foreach(\App\Enums\UserRole::cases() as $rOpt)
+                        <option value="{{ $rOpt->value }}" @selected($chatChannel === $rOpt->value)>Ke: {{ $rOpt->label() }}</option>
+                    @endforeach
+                </select>
+                <input type="text" name="message" required placeholder="Type your message..."
+                       class="flex-1 min-w-[200px] rounded-full border border-slate-200 bg-[#f4f6f9] px-4 py-2 focus:bg-white focus:border-[#ff6b3d] focus:outline-none">
+                <button type="submit" class="px-5 py-2 rounded-full bg-[#ff6b3d] text-white font-semibold hover:bg-[#e85a2c] transition cursor-pointer">
+                    Kirim
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Bottom 3-Column Role-Based Row: Task | Activities | Notification (Photo Layout) -->
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+    <!-- 1. Task (Role-Based) -->
+    <div class="bg-white rounded-3xl border border-slate-200/80 overflow-hidden flex flex-col">
+        <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+            <h3 class="text-sm font-bold text-slate-900">Task ({{ $isAdminRole ? 'Semua Role' : $user?->roleEnum()->label() }})</h3>
+            <span class="text-[11px] font-semibold text-[#ff6b3d]">{{ $workspace['tasks']->where('is_completed', false)->count() }} Aktif</span>
+        </div>
+
+        <div class="divide-y divide-slate-100 flex-1">
+            @forelse($workspace['tasks'] as $task)
+                @php
+                    $tBadge = match($task->priority) {
+                        'high' => 'bg-orange-100 text-[#ff6b3d]',
+                        'medium' => 'bg-amber-100 text-amber-700',
+                        default => 'bg-emerald-100 text-emerald-700',
+                    };
+                @endphp
+                <form method="POST" action="{{ route('workspace.tasks.toggle', $task) }}" class="px-5 py-3 flex items-start gap-3 hover:bg-slate-50/70">
+                    @csrf
+                    <button type="submit" class="mt-0.5 w-4 h-4 rounded border flex items-center justify-center flex-shrink-0 cursor-pointer {{ $task->is_completed ? 'bg-indigo-600 border-indigo-600 text-white' : 'border-slate-300 bg-white' }}">
+                        @if($task->is_completed)
+                            <span class="text-[10px] font-bold">✓</span>
+                        @endif
+                    </button>
+                    <div class="min-w-0 flex-1">
+                        <div class="text-xs font-semibold {{ $task->is_completed ? 'line-through text-slate-400' : 'text-slate-900' }}">{{ $task->title }}</div>
+                        <div class="flex items-center gap-2 mt-1 text-[10px] text-slate-400">
+                            <span>{{ $task->due_date?->format('d M Y') ?? 'Hari ini' }}</span>
+                            @if($isAdminRole)
+                                <span>• {{ $task->target_role }}</span>
+                            @endif
+                        </div>
+                    </div>
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase {{ $tBadge }}">{{ $task->priority }}</span>
+                </form>
+            @empty
+                <div class="p-6 text-center text-xs text-slate-400">Tidak ada task untuk peran ini.</div>
+            @endforelse
+        </div>
+
+        <form method="POST" action="{{ route('workspace.tasks.store') }}" class="p-3 border-t border-slate-100 bg-[#fafbfc] flex items-center gap-1.5 text-xs">
+            @csrf
+            <input type="text" name="title" required placeholder="+ Tambah task..." class="flex-1 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs focus:outline-none">
+            <select name="priority" class="rounded-full border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-semibold">
+                <option value="high">High</option>
+                <option value="medium" selected>Med</option>
+                <option value="low">Low</option>
+            </select>
+            <button type="submit" class="px-3 py-1.5 rounded-full bg-slate-900 text-white font-semibold cursor-pointer">+</button>
+        </form>
+    </div>
+
+    <!-- 2. Activities (Role-Based) -->
+    <div class="bg-white rounded-3xl border border-slate-200/80 overflow-hidden">
+        <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+            <h3 class="text-sm font-bold text-slate-900">Activities</h3>
+            <a href="{{ route('settings.audit-logs') }}" class="text-[11px] font-semibold text-indigo-600 hover:underline">View All</a>
+        </div>
+        <div class="divide-y divide-slate-100">
+            @forelse($workspace['activities'] as $act)
+                <div class="px-5 py-3 flex items-start gap-3">
+                    <div class="w-8 h-8 rounded-full bg-sky-100 text-sky-700 flex items-center justify-center text-[10px] font-bold flex-shrink-0">
+                        {{ $act['initials'] }}
+                    </div>
+                    <div class="min-w-0 flex-1 text-xs">
+                        <div>
+                            <span class="font-bold text-indigo-600">{{ $act['user_name'] }}</span>
+                            <span class="text-slate-600"> — {{ $act['description'] }}</span>
+                        </div>
+                        <div class="text-[10px] text-slate-400 mt-1">{{ $act['time'] }}</div>
+                    </div>
+                </div>
+            @empty
+                <div class="p-6 text-center text-xs text-slate-400">Belum ada aktivitas untuk peran ini.</div>
+            @endforelse
+        </div>
+    </div>
+
+    <!-- 3. Notification (Role-Based) -->
+    <div class="bg-white rounded-3xl border border-slate-200/80 overflow-hidden">
+        <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+            <h3 class="text-sm font-bold text-slate-900">Notification</h3>
+            <a href="{{ route('monitoring.alerts') }}" class="text-[11px] font-semibold text-indigo-600 hover:underline">View All</a>
+        </div>
+        <div class="divide-y divide-slate-100">
+            @forelse($workspace['notifications'] as $notif)
+                <a href="{{ $notif['url'] }}" class="px-5 py-3 flex items-start gap-3 hover:bg-slate-50/70 transition">
+                    <div class="w-8 h-8 rounded-full {{ $notif['color'] }} text-white flex items-center justify-center text-[9px] font-extrabold flex-shrink-0">
+                        {{ $notif['icon'] }}
+                    </div>
+                    <div class="min-w-0 flex-1 text-xs">
+                        <div class="font-medium text-slate-800">{{ $notif['text'] }}</div>
+                        <div class="text-[10px] text-slate-400 mt-1">{{ $notif['time'] }}</div>
+                    </div>
+                </a>
+            @empty
+                <div class="p-6 text-center text-xs text-slate-400">Tidak ada notifikasi untuk peran ini.</div>
+            @endforelse
+        </div>
+    </div>
+</div>
 @endsection

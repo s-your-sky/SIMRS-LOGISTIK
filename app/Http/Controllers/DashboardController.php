@@ -13,6 +13,7 @@ use App\Models\ItemCategory;
 use App\Models\PurchaseOrder;
 use App\Models\Requisition;
 use App\Models\Warehouse;
+use App\Services\RoleWorkspaceService;
 use App\Services\SmartInventoryService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -20,7 +21,10 @@ use Illuminate\View\View;
 
 class DashboardController extends Controller
 {
-    public function __construct(public SmartInventoryService $smartInventory) {}
+    public function __construct(
+        public SmartInventoryService $smartInventory,
+        public RoleWorkspaceService $roleWorkspace,
+    ) {}
 
     public function index(Request $request): View
     {
@@ -146,6 +150,9 @@ class DashboardController extends Controller
             ->limit(10)
             ->get();
 
+        $chatChannel = $request->string('chat_channel')->toString() ?: 'all';
+        $workspace = $this->roleWorkspace->forUser($request->user(), $chatChannel);
+
         return view('dashboard.index', [
             'warehouses' => $warehouses,
             'categories' => $categories,
@@ -172,6 +179,8 @@ class DashboardController extends Controller
             'flowActivities' => $flowActivities,
             'warehouseNames' => $warehouses->pluck('name', 'id'),
             'unitNames' => $units->pluck('unit_name', 'id'),
+            'workspace' => $workspace,
+            'chatChannel' => $chatChannel,
         ]);
     }
 }

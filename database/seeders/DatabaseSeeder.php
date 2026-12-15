@@ -17,8 +17,10 @@ use App\Models\PurchaseRequisition;
 use App\Models\PurchaseRequisitionLine;
 use App\Models\Requisition;
 use App\Models\RequisitionLine;
+use App\Models\RoleTask;
 use App\Models\Supplier;
 use App\Models\SystemSetting;
+use App\Models\TeamMessage;
 use App\Models\UnitOfMeasure;
 use App\Models\User;
 use App\Models\Warehouse;
@@ -450,5 +452,33 @@ class DatabaseSeeder extends Seeder
 
         // Synchronize all Smart Inventory Decision Alerts
         $smart->syncAlerts();
+
+        // 10. Seed Role-Based Team Chat & Tasks
+        if (! TeamMessage::query()->exists()) {
+            TeamMessage::query()->create(['sender_id' => $admin->id, 'target_role' => 'all', 'message' => 'Semua transaksi stok terkunci. Pastikan ACC sebelum distribusi unit.']);
+            TeamMessage::query()->create(['sender_id' => $kaLogistik->id, 'target_role' => 'petugas_gudang', 'message' => 'Prioritaskan picking Batch B001 (FEFO) untuk Rawat Inap.']);
+            TeamMessage::query()->create(['sender_id' => $petugasPengadaan->id, 'target_role' => 'kepala_logistik', 'message' => 'PO-202612-0001 Apron Medis lewat ETA, mohon arahan follow-up.']);
+            TeamMessage::query()->create(['sender_id' => $petugasUnitIgd->id, 'target_role' => 'kepala_unit', 'message' => 'Stok Masker 3-Ply di IGD tinggal 5 Box, mohon ACC replenishment.']);
+            TeamMessage::query()->create(['sender_id' => $petugasGudang->id, 'target_role' => 'petugas_unit', 'message' => 'Pengiriman Kasa Steril siap dikirim setelah ACC disetujui.']);
+        }
+
+        if (! RoleTask::query()->exists()) {
+            $seedTasks = [
+                ['target_role' => 'admin', 'title' => 'Review Matrix Role & Sinkronisasi Modul SIMRS', 'priority' => 'high', 'due_date' => Carbon::today(), 'created_by' => $admin->id],
+                ['target_role' => 'kepala_logistik', 'title' => 'ACC Permintaan Unit Rawat Inap (REQ-202612-0002)', 'priority' => 'high', 'due_date' => Carbon::today(), 'created_by' => $admin->id],
+                ['target_role' => 'kepala_logistik', 'title' => 'Verifikasi Anomali Harga & Persetujuan PR ROP', 'priority' => 'medium', 'due_date' => Carbon::today()->addDay(), 'created_by' => $admin->id],
+                ['target_role' => 'petugas_gudang', 'title' => 'Picking FEFO Batch B001 (Kasa Steril)', 'priority' => 'high', 'due_date' => Carbon::today(), 'created_by' => $kaLogistik->id],
+                ['target_role' => 'petugas_gudang', 'title' => 'Karantina Batch Expired HRB-EXP-2026', 'priority' => 'high', 'due_date' => Carbon::today(), 'created_by' => $kaLogistik->id],
+                ['target_role' => 'petugas_pengadaan', 'title' => 'Buat PR Sarung Tangan Nitrile (≤ ROP 30 Box)', 'priority' => 'high', 'due_date' => Carbon::today(), 'created_by' => $kaLogistik->id],
+                ['target_role' => 'petugas_pengadaan', 'title' => 'Follow-up PO-202612-0001 (Terlambat ETA)', 'priority' => 'medium', 'due_date' => Carbon::today(), 'created_by' => $kaLogistik->id],
+                ['target_role' => 'kepala_unit', 'title' => 'ACC Permintaan Replenishment Masker IGD', 'priority' => 'high', 'due_date' => Carbon::today(), 'created_by' => $admin->id],
+                ['target_role' => 'petugas_unit', 'title' => 'Catat Pemakaian Harian & Konfirmasi Terima Barang', 'priority' => 'medium', 'due_date' => Carbon::today(), 'created_by' => $kepalaUnitIgd->id],
+                ['target_role' => 'manajemen', 'title' => 'Unduh Laporan Keuangan & Valuasi Aset Bulanan', 'priority' => 'low', 'due_date' => Carbon::today()->addDays(2), 'created_by' => $admin->id],
+                ['target_role' => 'auditor', 'title' => 'Audit Selisih Stok Opname & Reversal Ledger', 'priority' => 'high', 'due_date' => Carbon::today(), 'created_by' => $admin->id],
+            ];
+            foreach ($seedTasks as $t) {
+                RoleTask::query()->create($t);
+            }
+        }
     }
 }
