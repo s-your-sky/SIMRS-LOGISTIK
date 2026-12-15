@@ -57,7 +57,7 @@
         <!-- Brand / User Profile Card -->
         <div class="px-4 pt-5 pb-4 border-b border-white/10 flex items-center justify-between gap-2">
             <a href="{{ route('dashboard') }}" class="flex-1 flex items-center gap-3 px-2 py-2 rounded-2xl bg-white/5 border border-white/10 min-w-0">
-                <div class="w-9 h-9 rounded-xl bg-main flex items-center justify-center text-slate-900 font-extrabold text-sm shadow-sm flex-shrink-0">
+                <div class="w-9 h-9 rounded-xl bg-[#ff6b3d] flex items-center justify-center text-white font-extrabold text-sm shadow-sm flex-shrink-0">
                     RS
                 </div>
                 <div class="min-w-0">
@@ -82,7 +82,7 @@
             <!-- Overview -->
             <div class="space-y-1">
                 <div class="px-3 text-[10px] font-semibold uppercase tracking-wider text-slate-500">Utama</div>
-                <a href="{{ route('dashboard') }}" class="flex items-center justify-between px-3 py-2.5 rounded-full font-medium transition {{ request()->routeIs('dashboard') ? 'bg-main text-slate-900 font-semibold shadow-sm' : 'text-slate-300 hover:bg-white/5 hover:text-white' }}">
+                <a href="{{ route('dashboard') }}" class="flex items-center justify-between px-3 py-2.5 rounded-full font-medium transition {{ request()->routeIs('dashboard') ? 'bg-[#ff6b3d] text-white shadow-md shadow-orange-500/20' : 'text-slate-300 hover:bg-white/5 hover:text-white' }}">
                     <span>Dashboard</span>
                     @if($criticalAlertCount > 0 && ! $isUnitRole)
                         <span class="px-2 py-0.5 text-[10px] rounded-full bg-rose-500 text-white font-bold">{{ $criticalAlertCount }}</span>
@@ -92,7 +92,7 @@
                     <a href="{{ route('monitoring.alerts') }}" class="flex items-center justify-between px-3 py-2 rounded-full font-medium transition {{ request()->routeIs('monitoring.alerts*') ? 'bg-[#ff6b3d] text-white shadow-md shadow-orange-500/20' : 'text-slate-300 hover:bg-white/5 hover:text-white' }}">
                         <span>Alerts &amp; ROP</span>
                         @if($activeAlertCount > 0)
-                            <span class="px-2 py-0.5 text-[10px] rounded-full {{ request()->routeIs('monitoring.alerts*') ? 'bg-white text-[#ff6b3d]' : 'bg-rose-500/20 text-rose-300' }} font-bold">{{ $activeAlertCount }}</span>
+                            <span class="px-2 py-0.5 text-[10px] rounded-full bg-rose-500 text-white font-bold">{{ $activeAlertCount }}</span>
                         @endif
                     </a>
                 @endif
