@@ -40,4 +40,11 @@ return [
         'model' => env('OLLAMA_MODEL', 'qwen3:8b'),
     ],
 
+    'ai_fallback' => [
+        'provider' => env('AI_FALLBACK_PROVIDER', 'groq'), // groq | gemini | openai
+        'api_key' => env('AI_FALLBACK_API_KEY'),
+        'url' => env('AI_FALLBACK_URL'),
+        'model' => env('AI_FALLBACK_MODEL', 'llama-3.3-70b-versatile'),
+    ],
+
 ];
