@@ -69,7 +69,7 @@
             <label class="font-semibold block mb-1">Alasan Retur *</label>
             <input type="text" name="reason" required placeholder="Kelebihan stok tindakan / kemasan cacat" class="w-full rounded-lg border border-slate-300 px-3 py-1.5">
         </div>
-        <button type="submit" class="px-4 py-2 rounded-xl bg-teal-600 text-white font-semibold cursor-pointer">Ajukan Retur</button>
+        <button type="submit" class="px-4 py-2 rounded-xl bg-main hover:bg-main-hover text-slate-900 font-semibold cursor-pointer">Ajukan Retur</button>
     </form>
 </div>
 
@@ -119,7 +119,7 @@
                             </select>
                         @endforeach
                         <input type="text" name="inspection_notes" placeholder="Catatan pemeriksa gudang..." class="rounded-lg border border-slate-300 px-2.5 py-1">
-                        <button type="submit" class="px-3.5 py-1 rounded-lg bg-teal-600 text-white font-semibold cursor-pointer">Selesaikan Pemeriksaan</button>
+                        <button type="submit" class="px-3.5 py-1 rounded-lg bg-main hover:bg-main-hover text-slate-900 font-semibold cursor-pointer">Selesaikan Pemeriksaan</button>
                     </form>
                 @else
                     @foreach($ret->lines as $rLine)

@@ -6,6 +6,13 @@
 @theme {
     --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
         'Segoe UI Symbol', 'Noto Color Emoji';
+
+    --color-app-bg: #FFFDFA;
+    --color-main: #8FC9FF;
+    --color-main-hover: #73BAFC;
+    --color-main-soft: #EBF5FF;
+    --color-main-border: #B8DCFF;
+    --color-main-dark: #1E4E79;
 }
 
 /* Clean SaaS styling across all module views */

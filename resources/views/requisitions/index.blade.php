@@ -59,7 +59,7 @@
         </div>
         <div class="md:col-span-2 flex gap-2 justify-end">
             <button type="submit" name="submit_mode" value="draft" class="px-3.5 py-2 rounded-xl border border-slate-300 font-semibold text-slate-700 cursor-pointer">Simpan Draft</button>
-            <button type="submit" name="submit_mode" value="submit" class="px-4 py-2 rounded-xl bg-teal-600 text-white font-semibold cursor-pointer">Kirim Persetujuan</button>
+            <button type="submit" name="submit_mode" value="submit" class="px-4 py-2 rounded-xl bg-main hover:bg-main-hover text-slate-900 font-semibold cursor-pointer">Kirim Persetujuan</button>
         </div>
     </form>
 </div>
@@ -88,7 +88,7 @@
                             <span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase bg-rose-100 text-rose-700">{{ $req->urgency }}</span>
                         @endif
                         @if($req->is_auto_generated)
-                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-teal-100 text-teal-800">AUTO-REPLENISH</span>
+                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-main-soft text-main-dark">AUTO-REPLENISH</span>
                         @endif
                     </div>
                     <div class="flex items-center gap-2 text-xs">
@@ -176,7 +176,7 @@
                         @endif
 
                         @if(in_array($req->status, ['approved', 'partially_fulfilled']))
-                            <a href="{{ route('distributions.index') }}" class="px-3 py-1.5 rounded-lg bg-teal-600 text-white font-semibold">Proses Picking &amp; Kirim →</a>
+                            <a href="{{ route('distributions.index') }}" class="px-3 py-1.5 rounded-lg bg-main hover:bg-main-hover text-slate-900 font-semibold">Proses Picking &amp; Kirim →</a>
                         @endif
 
                         @if(!in_array($req->status, ['completed', 'cancelled', 'rejected']) && ($canApprove || $canOperateUnit))

@@ -44,7 +44,7 @@
                                     <span class="text-slate-500 ml-1">(Sisa belum dipenuhi: <strong>{{ $line->remainingQty() }} {{ $line->item?->baseUnit?->name }}</strong> • Dialokasikan: {{ $line->allocated_qty }})</span>
                                 </div>
                                 @if($topFefo)
-                                    <span class="px-2.5 py-0.5 rounded-lg bg-teal-100 text-teal-800 font-semibold">
+                                    <span class="px-2.5 py-0.5 rounded-lg bg-main-soft text-main-dark font-semibold">
                                         Saran FEFO: Batch {{ $topFefo['batch_number'] ?? 'NON-BATCH' }}
                                         @if($topFefo['expiry_date']) (Exp: {{ $topFefo['expiry_date'] }} • {{ $topFefo['days_left'] }} hr) @endif
                                         — Tersedia: {{ $topFefo['available_qty'] }}
@@ -81,7 +81,7 @@
                                         <label class="text-[11px] font-semibold text-slate-600 block mb-0.5">Alasan Override FEFO</label>
                                         <input type="text" name="fefo_override_reason" placeholder="Isi jika beda batch..." class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 bg-white">
                                     </div>
-                                    <button type="submit" class="px-3.5 py-1.5 rounded-lg bg-teal-600 text-white font-semibold hover:bg-teal-700 cursor-pointer">
+                                    <button type="submit" class="px-3.5 py-1.5 rounded-lg bg-main text-slate-900 font-semibold hover:bg-main-hover cursor-pointer">
                                         Picking &amp; Kirim Unit
                                     </button>
                                 </form>

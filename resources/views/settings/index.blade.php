@@ -27,7 +27,7 @@
         @endforeach
         @if($canManage)
             <div class="md:col-span-3 flex justify-end">
-                <button type="submit" class="px-4 py-2 rounded-xl bg-teal-600 text-white font-semibold cursor-pointer">Simpan Konfigurasi Sistem</button>
+                <button type="submit" class="px-4 py-2 rounded-xl bg-main hover:bg-main-hover text-slate-900 font-semibold cursor-pointer">Simpan Konfigurasi Sistem</button>
             </div>
         @endif
     </form>
@@ -56,7 +56,7 @@
                             <div class="font-bold text-slate-900">{{ $u->name }}</div>
                             <div class="text-[11px] text-slate-400 font-mono">{{ $u->email }}</div>
                         </td>
-                        <td class="px-4 py-3 font-semibold text-teal-800">{{ $u->roleEnum()->label() }}</td>
+                        <td class="px-4 py-3 font-semibold text-main-dark">{{ $u->roleEnum()->label() }}</td>
                         <td class="px-4 py-3">
                             @if($u->hospitalUnit) Unit: <strong>{{ $u->hospitalUnit->unit_name }}</strong>
                             @elseif($u->warehouse) Gudang: <strong>{{ $u->warehouse->name }}</strong>

@@ -37,7 +37,7 @@
                             <div class="text-[11px] text-slate-400">{{ $log->user?->roleEnum()->label() ?? '-' }}</div>
                         </td>
                         <td class="px-4 py-2.5"><span class="px-2 py-0.5 rounded bg-slate-100 font-mono text-[11px]">{{ $log->action }}</span></td>
-                        <td class="px-4 py-2.5 font-mono font-bold text-teal-800">{{ $log->document_no ?: '-' }}</td>
+                        <td class="px-4 py-2.5 font-mono font-bold text-main-dark">{{ $log->document_no ?: '-' }}</td>
                         <td class="px-4 py-2.5 text-slate-700">{{ $log->description }}</td>
                     </tr>
                 @empty

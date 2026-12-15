@@ -86,7 +86,7 @@
         </div>
         <div class="md:col-span-2 flex items-center justify-end gap-3">
             <label class="inline-flex items-center gap-1.5 font-semibold"><input type="checkbox" name="verify_now" value="1" checked> Langsung Verifikasi</label>
-            <button type="submit" class="px-4 py-2 rounded-xl bg-teal-600 text-white font-semibold cursor-pointer">Simpan Penerimaan</button>
+            <button type="submit" class="px-4 py-2 rounded-xl bg-main hover:bg-main-hover text-slate-900 font-semibold cursor-pointer">Simpan Penerimaan</button>
         </div>
     </form>
 </div>

@@ -32,7 +32,7 @@
 
     <form method="POST" action="{{ route('monitoring.alerts.sync') }}">
         @csrf
-        <button type="submit" class="px-3.5 py-1.5 rounded-lg bg-teal-600 text-white text-xs font-semibold hover:bg-teal-700 cursor-pointer">
+        <button type="submit" class="px-3.5 py-1.5 rounded-lg bg-main text-slate-900 text-xs font-semibold hover:bg-main-hover cursor-pointer">
             ↻ Evaluasi &amp; Sinkronisasi Alert Sekarang
         </button>
     </form>
@@ -66,7 +66,7 @@
             <p class="text-xs text-slate-700 leading-relaxed">{{ $alert->message }}</p>
 
             @if($alert->recommendation)
-                <div class="rounded-xl bg-teal-50 border border-teal-200 px-4 py-2.5 text-xs text-teal-900">
+                <div class="rounded-xl bg-main-soft border border-main-border px-4 py-2.5 text-xs text-main-dark">
                     <strong>Rekomendasi Sistem:</strong> {{ $alert->recommendation }}
                 </div>
             @endif

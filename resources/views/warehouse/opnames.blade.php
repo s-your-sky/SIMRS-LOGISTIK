@@ -81,7 +81,7 @@
                         </td>
                         <td class="px-4 py-3 text-right">
                             <div>{{ $firstLine?->system_qty }} → <strong>{{ $firstLine?->physical_qty }}</strong></div>
-                            <div class="text-[11px] font-bold {{ ($firstLine?->difference_qty ?? 0) < 0 ? 'text-rose-600' : 'text-teal-700' }}">
+                            <div class="text-[11px] font-bold {{ ($firstLine?->difference_qty ?? 0) < 0 ? 'text-rose-600' : 'text-main-dark' }}">
                                 Selisih: {{ $firstLine?->difference_qty }}
                             </div>
                         </td>
@@ -128,7 +128,7 @@
                             @if($adj->approval_status === 'pending' && $canApproveAdj)
                                 <form method="POST" action="{{ route('warehouse.adjustments.approve', $adj) }}">
                                     @csrf
-                                    <button type="submit" class="px-3 py-1 rounded-lg bg-teal-600 text-white font-semibold cursor-pointer">Setujui &amp; Posting</button>
+                                    <button type="submit" class="px-3 py-1 rounded-lg bg-main hover:bg-main-hover text-slate-900 font-semibold cursor-pointer">Setujui &amp; Posting</button>
                                 </form>
                             @else
                                 <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold {{ $adj->approval_status === 'approved' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800' }}">

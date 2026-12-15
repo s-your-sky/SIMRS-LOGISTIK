@@ -26,7 +26,7 @@
         </div>
         <div class="flex gap-2">
             <input type="text" name="location" placeholder="Gedung / Lantai" class="flex-1 rounded-lg border border-slate-300 px-3 py-1.5">
-            <button type="submit" class="px-4 py-1.5 rounded-lg bg-teal-600 text-white font-semibold cursor-pointer">Simpan Gudang</button>
+            <button type="submit" class="px-4 py-1.5 rounded-lg bg-main hover:bg-main-hover text-slate-900 font-semibold cursor-pointer">Simpan Gudang</button>
         </div>
     </form>
 
@@ -55,11 +55,11 @@
         <div class="bg-white rounded-2xl border border-slate-200 p-5">
             <div class="flex items-center justify-between">
                 <div>
-                    <span class="font-mono text-xs font-bold text-teal-700">{{ $wh->code }}</span>
+                    <span class="font-mono text-xs font-bold text-main-dark">{{ $wh->code }}</span>
                     <h3 class="text-sm font-bold text-slate-900">{{ $wh->name }}</h3>
                     <p class="text-xs text-slate-500">Tipe: {{ strtoupper($wh->warehouse_type) }} • PIC: {{ $wh->pic_name ?: '-' }} • {{ $wh->location }}</p>
                 </div>
-                <a href="{{ route('warehouse.stocks', ['warehouse_id' => $wh->id]) }}" class="px-3 py-1.5 rounded-lg bg-slate-100 text-xs font-semibold text-slate-700 hover:bg-teal-50 hover:text-teal-700">Lihat Stok →</a>
+                <a href="{{ route('warehouse.stocks', ['warehouse_id' => $wh->id]) }}" class="px-3 py-1.5 rounded-lg bg-slate-100 text-xs font-semibold text-slate-700 hover:bg-main-soft hover:text-main-dark">Lihat Stok →</a>
             </div>
             <div class="mt-3 pt-3 border-t border-slate-100 flex flex-wrap gap-1.5">
                 @forelse($wh->locations as $loc)
