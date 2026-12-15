@@ -7,9 +7,9 @@
     <title>@yield('title', 'SIMRS Logistik') — Smart Inventory</title>
     <script>
         (function () {
-            const fs = localStorage.getItem('simrs_font_size');
-            if (fs && ['14px', '16px', '18px', '20px'].includes(fs)) {
-                document.documentElement.style.fontSize = fs;
+            const fs = parseInt(localStorage.getItem('simrs_font_size_px') || '16', 10);
+            if (!isNaN(fs) && fs >= 12 && fs <= 26) {
+                document.documentElement.style.fontSize = fs + 'px';
             }
         })();
     </script>
@@ -204,11 +204,11 @@
             </div>
 
             <div class="flex flex-wrap items-center gap-2.5">
-                <!-- Font Size Adjuster -->
+                <!-- Font Size Adjuster (Step +/- & Reset) -->
                 <div class="flex items-center gap-0.5 bg-[#f4f6f9] border border-slate-200 rounded-full p-0.5 text-[11px] font-bold" title="Ukuran Tulisan">
-                    <button type="button" onclick="setAppFontSize('14px')" data-fs="14px" class="fs-btn px-2 py-1 rounded-full text-slate-600 hover:bg-white transition cursor-pointer">A-</button>
-                    <button type="button" onclick="setAppFontSize('16px')" data-fs="16px" class="fs-btn px-2 py-1 rounded-full text-slate-800 hover:bg-white transition cursor-pointer">A</button>
-                    <button type="button" onclick="setAppFontSize('18px')" data-fs="18px" class="fs-btn px-2 py-1 rounded-full text-slate-800 hover:bg-white transition cursor-pointer">A+</button>
+                    <button type="button" onclick="adjustAppFontSize(-2)" class="px-2.5 py-1 rounded-full text-slate-700 hover:bg-white transition cursor-pointer" title="Perkecil Tulisan">A-</button>
+                    <button type="button" onclick="resetAppFontSize()" id="fs-reset-btn" class="px-2.5 py-1 rounded-full text-slate-800 hover:bg-white transition cursor-pointer" title="Ukuran Normal (16px)">A</button>
+                    <button type="button" onclick="adjustAppFontSize(2)" class="px-2.5 py-1 rounded-full text-slate-700 hover:bg-white transition cursor-pointer" title="Perbesar Tulisan">A+</button>
                 </div>
 
                 @if($demoSwitchUsers->isNotEmpty())
@@ -344,19 +344,31 @@
         }
     })();
 
-    function setAppFontSize(size) {
-        document.documentElement.style.fontSize = size;
-        localStorage.setItem('simrs_font_size', size);
-        document.querySelectorAll('.fs-btn').forEach(btn => {
-            const active = btn.getAttribute('data-fs') === size;
-            btn.classList.toggle('bg-slate-900', active);
-            btn.classList.toggle('text-white', active);
-        });
+    function applyAppFontSize(px) {
+        const clamped = Math.max(12, Math.min(26, px));
+        document.documentElement.style.fontSize = clamped + 'px';
+        localStorage.setItem('simrs_font_size_px', String(clamped));
+        const resetBtn = document.getElementById('fs-reset-btn');
+        if (resetBtn) {
+            const isNormal = clamped === 16;
+            resetBtn.classList.toggle('bg-slate-900', isNormal);
+            resetBtn.classList.toggle('text-white', isNormal);
+            resetBtn.textContent = isNormal ? 'A' : Math.round((clamped / 16) * 100) + '%';
+        }
+    }
+
+    function adjustAppFontSize(delta) {
+        const current = parseInt(localStorage.getItem('simrs_font_size_px') || '16', 10) || 16;
+        applyAppFontSize(current + delta);
+    }
+
+    function resetAppFontSize() {
+        applyAppFontSize(16);
     }
 
     (function () {
-        const currentFs = localStorage.getItem('simrs_font_size') || '16px';
-        setAppFontSize(currentFs);
+        const currentFs = parseInt(localStorage.getItem('simrs_font_size_px') || '16', 10) || 16;
+        applyAppFontSize(currentFs);
     })();
 
     function toggleSidebar() {
