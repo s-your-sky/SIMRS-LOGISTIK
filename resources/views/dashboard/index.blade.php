@@ -2,310 +2,288 @@
 
 @section('title', 'Dashboard')
 @section('header', 'Dashboard Logistik')
-@section('subheader', 'Smart Inventory & Anti-Fraud Control')
+@section('subheader', 'Operator View & Alur Logistik RS')
 
 @section('content')
 @php
-    $canViewPrices = auth()->user()?->roleEnum()->canViewPrices() ?? false;
-    $normalPct = $totalActiveItems > 0 ? round(($stockCounts['normal'] / $totalActiveItems) * 100) : 100;
+    $user = auth()->user();
+    $canViewPrices = $user?->roleEnum()->canViewPrices() ?? false;
+    $ropNeedAction = $stockCounts['reorder_alert'] + $stockCounts['critical'] + $stockCounts['out_of_stock'];
+    $maxTrend = max(1, collect($movementTrend)->max(fn ($d) => max($d['inbound'], $d['outbound'])));
 @endphp
 
-<!-- Filter & Quick Actions -->
-<div class="bg-white rounded-3xl border border-slate-200/70 p-4 flex flex-wrap items-center justify-between gap-3">
-    <form method="GET" action="{{ route('dashboard') }}" class="flex flex-wrap items-center gap-2 text-xs">
-        <select name="warehouse_id" class="rounded-full border border-slate-200 bg-[#f4f6f9] px-3.5 py-1.5 font-medium text-slate-700 focus:outline-none">
-            <option value="">Semua Gudang</option>
-            @foreach($warehouses as $wh)
-                <option value="{{ $wh->id }}" @selected($selectedWarehouseId === $wh->id)>{{ $wh->name }}</option>
-            @endforeach
-        </select>
-        <select name="category_id" class="rounded-full border border-slate-200 bg-[#f4f6f9] px-3.5 py-1.5 font-medium text-slate-700 focus:outline-none">
-            <option value="">Semua Kategori</option>
-            @foreach($categories as $cat)
-                <option value="{{ $cat->id }}" @selected($selectedCategoryId === $cat->id)>{{ $cat->name }}</option>
-            @endforeach
-        </select>
-        <select name="stock_status" class="rounded-full border border-slate-200 bg-[#f4f6f9] px-3.5 py-1.5 font-medium text-slate-700 focus:outline-none">
-            <option value="">Semua Status</option>
-            <option value="normal" @selected($selectedStockStatus === 'normal')>Normal</option>
-            <option value="reorder_alert" @selected($selectedStockStatus === 'reorder_alert')>≤ ROP</option>
-            <option value="critical" @selected($selectedStockStatus === 'critical')>Kritis</option>
-            <option value="out_of_stock" @selected($selectedStockStatus === 'out_of_stock')>Kosong</option>
-        </select>
-        <button type="submit" class="px-4 py-1.5 rounded-full bg-slate-900 text-white font-semibold cursor-pointer hover:bg-slate-800 transition">Filter</button>
-    </form>
+<!-- Greeting & Primary Action Bar (Photo 1 Style) -->
+<div class="flex flex-wrap items-center justify-between gap-4">
+    <div>
+        <div class="text-xs font-medium text-slate-400">Halo, {{ $user?->name ?? 'Operator' }}</div>
+        <h2 class="text-2xl font-extrabold text-slate-900 tracking-tight">Ringkasan Logistik RS</h2>
+    </div>
 
     <div class="flex flex-wrap items-center gap-2 text-xs">
-        <a href="{{ route('procurement.planning') }}" class="px-4 py-1.5 rounded-full bg-[#ff6b3d] text-white font-semibold hover:bg-[#e85a2c] shadow-sm shadow-orange-500/20 transition">+ Buat PR</a>
-        <a href="{{ route('requisitions.index') }}" class="px-3.5 py-1.5 rounded-full bg-slate-900 text-white font-semibold hover:bg-slate-800 transition">Permintaan</a>
-        <a href="{{ route('distributions.index') }}" class="px-3.5 py-1.5 rounded-full bg-[#f4f6f9] text-slate-700 font-semibold hover:bg-slate-200/70 transition">Distribusi</a>
-        <a href="{{ route('warehouse.opnames') }}" class="px-3.5 py-1.5 rounded-full bg-[#f4f6f9] text-slate-700 font-semibold hover:bg-slate-200/70 transition">Opname</a>
-    </div>
-</div>
+        <form method="GET" action="{{ route('dashboard') }}" class="flex items-center gap-1.5 bg-white border border-slate-200 rounded-full px-3 py-1.5">
+            <select name="warehouse_id" onchange="this.form.submit()" class="bg-transparent font-semibold text-slate-700 focus:outline-none cursor-pointer">
+                <option value="">Semua Gudang</option>
+                @foreach($warehouses as $wh)
+                    <option value="{{ $wh->id }}" @selected($selectedWarehouseId === $wh->id)>{{ $wh->name }}</option>
+                @endforeach
+            </select>
+        </form>
 
-<!-- 4 Pastel KPI Cards -->
-<div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-    <div class="rounded-3xl bg-violet-50/80 border border-violet-100 p-5">
-        <div class="flex items-center justify-between text-xs font-semibold text-violet-700">
-            <span>Stok Aktif</span>
-            <span>{{ $normalPct }}% Aman</span>
-        </div>
-        <div class="mt-2 flex items-baseline justify-between">
-            <div class="text-2xl font-extrabold text-slate-900">{{ $totalActiveItems }} <span class="text-xs font-medium text-slate-500">Item</span></div>
-            @if($canViewPrices)
-                <div class="text-xs font-bold text-violet-700">Rp {{ number_format($totalInventoryValue, 0, ',', '.') }}</div>
-            @endif
-        </div>
-        <div class="mt-3 w-full h-1.5 rounded-full bg-violet-200/70 overflow-hidden">
-            <div class="h-full bg-violet-600 rounded-full" style="width: {{ $normalPct }}%"></div>
-        </div>
-        <div class="mt-3 flex items-center justify-between text-[11px] font-semibold">
-            <span class="text-emerald-700">Normal {{ $stockCounts['normal'] }}</span>
-            <span class="text-amber-700">ROP {{ $stockCounts['reorder_alert'] }}</span>
-            <span class="text-rose-700">Kritis {{ $stockCounts['critical'] + $stockCounts['out_of_stock'] }}</span>
-        </div>
-    </div>
-
-    <div class="rounded-3xl bg-sky-50/80 border border-sky-100 p-5">
-        <div class="flex items-center justify-between text-xs font-semibold text-sky-700">
-            <span>Permintaan &amp; ACC</span>
-            <span>Fill {{ $kpis['fill_rate'] }}%</span>
-        </div>
-        <div class="mt-2 flex items-baseline justify-between">
-            <div class="text-2xl font-extrabold text-slate-900">{{ $pendingApprovalsCount }} <span class="text-xs font-medium text-slate-500">Menunggu ACC</span></div>
-        </div>
-        <div class="mt-3 w-full h-1.5 rounded-full bg-sky-200/70 overflow-hidden">
-            <div class="h-full bg-sky-600 rounded-full" style="width: {{ min(100, $kpis['fill_rate']) }}%"></div>
-        </div>
-        <div class="mt-3 flex items-center justify-between text-[11px] font-semibold text-slate-600">
-            <span>Open: {{ $unfulfilledRequisitionsCount }}</span>
-            <span>In-Transit: {{ $inTransitDeliveriesCount }}</span>
-        </div>
-    </div>
-
-    <div class="rounded-3xl bg-orange-50/80 border border-orange-100 p-5">
-        <div class="flex items-center justify-between text-xs font-semibold text-orange-700">
-            <span>Pengadaan PO</span>
-            <span>On-Time {{ $kpis['supplier_on_time_rate'] }}%</span>
-        </div>
-        <div class="mt-2 flex items-baseline justify-between">
-            <div class="text-2xl font-extrabold text-slate-900">{{ $openPoCount }} <span class="text-xs font-medium text-slate-500">PO Aktif</span></div>
-        </div>
-        <div class="mt-3 w-full h-1.5 rounded-full bg-orange-200/70 overflow-hidden">
-            <div class="h-full bg-[#ff6b3d] rounded-full" style="width: {{ min(100, $kpis['supplier_on_time_rate']) }}%"></div>
-        </div>
-        <div class="mt-3 flex items-center justify-between text-[11px] font-semibold text-slate-600">
-            <span>GR Pending: {{ $unverifiedReceiptsCount }}</span>
-            <a href="{{ route('procurement.pos') }}" class="text-orange-700 hover:underline">PO →</a>
-        </div>
-    </div>
-
-    <div class="rounded-3xl bg-emerald-50/80 border border-emerald-100 p-5">
-        <div class="flex items-center justify-between text-xs font-semibold text-emerald-700">
-            <span>FEFO &amp; Akurasi</span>
-            <span>{{ $kpis['inventory_accuracy'] }}%</span>
-        </div>
-        <div class="mt-2 flex items-baseline justify-between">
-            <div class="text-2xl font-extrabold text-slate-900">{{ $nearExpiryCount }} <span class="text-xs font-medium text-slate-500">Near Exp</span></div>
-            <span class="text-xs font-bold text-rose-600">Blokir: {{ $expiredOrQuarantineCount }}</span>
-        </div>
-        <div class="mt-3 w-full h-1.5 rounded-full bg-emerald-200/70 overflow-hidden">
-            <div class="h-full bg-emerald-600 rounded-full" style="width: {{ min(100, $kpis['inventory_accuracy']) }}%"></div>
-        </div>
-        <div class="mt-3 flex items-center justify-between text-[11px] font-semibold text-slate-600">
-            <a href="{{ route('monitoring.batches') }}" class="text-emerald-700 hover:underline">FEFO →</a>
-            <a href="{{ route('monitoring.fraud') }}" class="text-rose-700 hover:underline">Anti-Fraud →</a>
-        </div>
-    </div>
-</div>
-
-<!-- Visual Logistics Pipeline (Inspired by Reference UI) -->
-<div class="bg-white rounded-3xl border border-slate-200/70 p-5">
-    <div class="flex items-center justify-between mb-4">
-        <h2 class="text-sm font-bold text-slate-900">Alur Operasional &amp; Kontrol</h2>
-        <div class="flex items-center gap-2 text-[11px]">
-            <a href="{{ route('reports.index') }}" class="px-3 py-1 rounded-full bg-[#f4f6f9] text-slate-700 font-semibold hover:bg-slate-200/70">Laporan Stok</a>
-            @if($canViewPrices)
-                <a href="{{ route('reports.financial') }}" class="px-3 py-1 rounded-full bg-[#f4f6f9] text-slate-700 font-semibold hover:bg-slate-200/70">Laporan Keuangan</a>
-            @endif
-        </div>
-    </div>
-    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
-        <a href="{{ route('requisitions.index') }}" class="p-4 rounded-2xl bg-[#f4f6f9] hover:bg-slate-100 transition flex items-center justify-between">
-            <div>
-                <div class="text-[11px] text-slate-400 font-semibold">1. Permintaan</div>
-                <div class="text-sm font-bold text-slate-900 mt-0.5">ACC Admin / Unit</div>
-            </div>
-            <span class="px-2.5 py-1 rounded-full bg-white text-slate-900 font-bold border border-slate-200">{{ $pendingApprovalsCount }}</span>
+        <a href="{{ route('reports.export-flow-csv', ['flow_filter' => $flowFilter]) }}" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-white border border-slate-200 text-slate-800 font-semibold hover:bg-slate-50 transition">
+            <span>Export CSV</span>
         </a>
-        <a href="{{ route('distributions.index') }}" class="p-4 rounded-2xl bg-[#f4f6f9] hover:bg-slate-100 transition flex items-center justify-between">
-            <div>
-                <div class="text-[11px] text-slate-400 font-semibold">2. Distribusi</div>
-                <div class="text-sm font-bold text-slate-900 mt-0.5">Picking FEFO</div>
-            </div>
-            <span class="px-2.5 py-1 rounded-full bg-white text-slate-900 font-bold border border-slate-200">{{ $inTransitDeliveriesCount }}</span>
-        </a>
-        <a href="{{ route('receipts.index') }}" class="p-4 rounded-2xl bg-[#f4f6f9] hover:bg-slate-100 transition flex items-center justify-between">
-            <div>
-                <div class="text-[11px] text-slate-400 font-semibold">3. Penerimaan</div>
-                <div class="text-sm font-bold text-slate-900 mt-0.5">Verifikasi GR</div>
-            </div>
-            <span class="px-2.5 py-1 rounded-full bg-white text-slate-900 font-bold border border-slate-200">{{ $unverifiedReceiptsCount }}</span>
-        </a>
-        <a href="{{ route('monitoring.fraud') }}" class="p-4 rounded-2xl bg-slate-900 text-white hover:bg-slate-800 transition flex items-center justify-between">
-            <div>
-                <div class="text-[11px] text-slate-400 font-semibold">4. Keamanan</div>
-                <div class="text-sm font-bold mt-0.5">Anti-Fraud &amp; Lock</div>
-            </div>
-            <span class="px-2.5 py-1 rounded-full bg-[#ff6b3d] text-white font-bold text-[11px]">Aktif</span>
+
+        <a href="{{ route('procurement.planning') }}" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-slate-900 text-white font-semibold hover:bg-slate-800 transition">
+            <span>+ Buat PR</span>
         </a>
     </div>
 </div>
 
-<!-- Main Grid: Alerts + Unit Kritis & Tren -->
-<div class="grid grid-cols-1 xl:grid-cols-3 gap-5">
-    <!-- Alerts & Warnings (Kept & Concise) -->
-    <div class="xl:col-span-2 bg-white rounded-3xl border border-slate-200/70 overflow-hidden">
-        <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
-            <h2 class="text-sm font-bold text-slate-900">Alerts &amp; Peringatan</h2>
-            <a href="{{ route('monitoring.alerts') }}" class="text-xs font-semibold text-[#ff6b3d] hover:underline">Semua Alert →</a>
+<!-- 6 Operator KPI Cards (Photo 2 Grid + Orange Highlight Card) -->
+<div class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3.5">
+    <a href="{{ route('monitoring.alerts') }}" class="bg-white rounded-3xl border border-slate-200/80 p-4 hover:border-slate-300 transition">
+        <div class="flex items-center justify-between">
+            <span class="text-[11px] font-semibold text-slate-500">Perlu Order (≤ ROP)</span>
+            <span class="w-7 h-7 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center text-xs font-bold">!</span>
+        </div>
+        <div class="mt-2 text-2xl font-extrabold text-slate-900">{{ $ropNeedAction }}</div>
+        <div class="mt-1 text-[10px] font-semibold text-rose-600">Kritis: {{ $stockCounts['critical'] + $stockCounts['out_of_stock'] }} item</div>
+    </a>
+
+    <a href="{{ route('requisitions.index') }}" class="bg-white rounded-3xl border border-slate-200/80 p-4 hover:border-slate-300 transition">
+        <div class="flex items-center justify-between">
+            <span class="text-[11px] font-semibold text-slate-500">Menunggu ACC</span>
+            <span class="w-7 h-7 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center text-xs font-bold">ACC</span>
+        </div>
+        <div class="mt-2 text-2xl font-extrabold text-slate-900">{{ $pendingApprovalsCount }}</div>
+        <div class="mt-1 text-[10px] font-semibold text-slate-400">Open: {{ $unfulfilledRequisitionsCount }} req</div>
+    </a>
+
+    <a href="{{ route('distributions.index') }}" class="bg-white rounded-3xl border border-slate-200/80 p-4 hover:border-slate-300 transition">
+        <div class="flex items-center justify-between">
+            <span class="text-[11px] font-semibold text-slate-500">In-Transit Unit</span>
+            <span class="w-7 h-7 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center text-xs font-bold">→</span>
+        </div>
+        <div class="mt-2 text-2xl font-extrabold text-slate-900">{{ $inTransitDeliveriesCount }}</div>
+        <div class="mt-1 text-[10px] font-semibold text-sky-600">Sedang dikirim</div>
+    </a>
+
+    <a href="{{ route('procurement.pos') }}" class="bg-white rounded-3xl border border-slate-200/80 p-4 hover:border-slate-300 transition">
+        <div class="flex items-center justify-between">
+            <span class="text-[11px] font-semibold text-slate-500">PO Aktif / GR</span>
+            <span class="w-7 h-7 rounded-xl bg-violet-50 text-violet-600 flex items-center justify-center text-xs font-bold">PO</span>
+        </div>
+        <div class="mt-2 text-2xl font-extrabold text-slate-900">{{ $openPoCount }}</div>
+        <div class="mt-1 text-[10px] font-semibold text-slate-400">GR Draft: {{ $unverifiedReceiptsCount }}</div>
+    </a>
+
+    <a href="{{ route('analytics.index') }}" class="bg-white rounded-3xl border border-slate-200/80 p-4 hover:border-slate-300 transition">
+        <div class="flex items-center justify-between">
+            <span class="text-[11px] font-semibold text-slate-500">Fill Rate</span>
+            <span class="w-7 h-7 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-xs font-bold">%</span>
+        </div>
+        <div class="mt-2 text-2xl font-extrabold text-slate-900">{{ $kpis['fill_rate'] }}%</div>
+        <div class="mt-1 text-[10px] font-semibold text-emerald-600">On-Time: {{ $kpis['supplier_on_time_rate'] }}%</div>
+    </a>
+
+    <!-- Warm Orange Highlight Card (Photo 2 Top-Right Style) -->
+    <a href="{{ route('monitoring.batches') }}" class="rounded-3xl bg-[#ff6b3d] text-white p-4 shadow-md shadow-orange-500/20 hover:bg-[#e85a2c] transition">
+        <div class="flex items-center justify-between">
+            <span class="text-[11px] font-semibold text-orange-100">FEFO &amp; Expiry</span>
+            <span class="w-7 h-7 rounded-xl bg-white/20 text-white flex items-center justify-center text-xs font-bold">↗</span>
+        </div>
+        <div class="mt-2 text-2xl font-extrabold">{{ $nearExpiryCount }} <span class="text-xs font-medium text-orange-100">Near Exp</span></div>
+        <div class="mt-1 text-[10px] font-semibold text-orange-100">Blokir/Exp: {{ $expiredOrQuarantineCount }} batch</div>
+    </a>
+</div>
+
+<!-- Middle Row: Vertical Bar Chart + Asset/Alerts + Live Tracking Timeline (Photo 1 Style) -->
+<div class="grid grid-cols-1 xl:grid-cols-12 gap-5">
+    <!-- Vertical Bar Chart: Statistik Alur Logistik -->
+    <div class="xl:col-span-5 bg-white rounded-3xl border border-slate-200/80 p-5 flex flex-col justify-between">
+        <div class="flex items-center justify-between mb-4">
+            <div>
+                <h3 class="text-sm font-bold text-slate-900">Statistik Alur Logistik</h3>
+                <div class="text-[11px] text-slate-400">7 hari terakhir (Masuk vs Keluar)</div>
+            </div>
+            <div class="flex items-center gap-3 text-[11px] font-semibold">
+                <span class="inline-flex items-center gap-1.5 text-slate-700"><span class="w-2.5 h-2.5 rounded-full bg-slate-900"></span>Masuk</span>
+                <span class="inline-flex items-center gap-1.5 text-slate-500"><span class="w-2.5 h-2.5 rounded-full bg-[#ff6b3d]"></span>Keluar</span>
+            </div>
         </div>
 
-        <div class="divide-y divide-slate-100">
-            @forelse($activeAlerts as $alert)
+        <div class="h-48 flex items-end justify-between gap-2 pt-4 border-b border-slate-100 pb-2">
+            @foreach($movementTrend as $day)
                 @php
-                    $badgeStyle = match($alert->priority) {
-                        'critical' => 'bg-rose-100 text-rose-700',
-                        'warning' => 'bg-amber-100 text-amber-700',
-                        'attention' => 'bg-sky-100 text-sky-700',
-                        default => 'bg-slate-100 text-slate-700',
-                    };
+                    $inH = max(6, round(($day['inbound'] / $maxTrend) * 100));
+                    $outH = max(6, round(($day['outbound'] / $maxTrend) * 100));
                 @endphp
-                <div class="px-5 py-3.5 hover:bg-slate-50/70 transition flex flex-wrap items-center justify-between gap-3">
-                    <div class="min-w-0 flex-1">
-                        <div class="flex items-center gap-2">
-                            <span class="px-2 py-0.5 text-[10px] font-bold uppercase rounded-full {{ $badgeStyle }}">{{ $alert->priority }}</span>
-                            <span class="text-xs font-bold text-slate-900 truncate">{{ $alert->title }}</span>
-                            <span class="text-[10px] text-slate-400">{{ $alert->triggered_at?->diffForHumans() }}</span>
-                        </div>
-                        <div class="text-[11px] text-slate-500 mt-1 truncate">{{ $alert->message }}</div>
+                <div class="flex-1 flex flex-col items-center gap-1.5 h-full justify-end">
+                    <div class="w-full flex items-end justify-center gap-1 h-full">
+                        <div title="Masuk: {{ $day['inbound'] }}" class="w-3 rounded-t-full bg-slate-900 transition-all" style="height: {{ $inH }}%"></div>
+                        <div title="Keluar: {{ $day['outbound'] }}" class="w-3 rounded-t-full bg-[#ff6b3d]/85 transition-all" style="height: {{ $outH }}%"></div>
                     </div>
-                    <div class="flex items-center gap-2">
-                        @if(in_array($alert->alert_type, ['low_stock', 'critical_stock', 'out_of_stock']))
-                            <a href="{{ route('procurement.planning') }}" class="px-3 py-1 rounded-full bg-orange-50 text-[#ff6b3d] text-[11px] font-bold hover:bg-orange-100">Buat PR</a>
-                        @elseif($alert->alert_type === 'unit_stock_alert')
-                            <a href="{{ route('unit-stocks.index', ['unit_id' => $alert->location_id]) }}" class="px-3 py-1 rounded-full bg-sky-50 text-sky-700 text-[11px] font-bold hover:bg-sky-100">Replenish</a>
-                        @elseif(in_array($alert->alert_type, ['expiry_warning', 'expired_item']))
-                            <a href="{{ route('monitoring.batches') }}" class="px-3 py-1 rounded-full bg-rose-50 text-rose-700 text-[11px] font-bold hover:bg-rose-100">Cek Batch</a>
-                        @elseif($alert->alert_type === 'price_anomaly')
-                            <a href="{{ route('master.prices') }}" class="px-3 py-1 rounded-full bg-amber-50 text-amber-700 text-[11px] font-bold hover:bg-amber-100">Cek Harga</a>
-                        @endif
-                    </div>
+                    <span class="text-[10px] font-medium text-slate-400">{{ $day['label'] }}</span>
                 </div>
-            @empty
-                <div class="p-8 text-center text-xs text-slate-400">Semua stok dalam batas aman.</div>
-            @endforelse
+            @endforeach
         </div>
     </div>
 
-    <!-- Right Widgets: Unit Kritis + Tren 7 Hari -->
-    <div class="space-y-5">
-        <div class="bg-white rounded-3xl border border-slate-200/70 overflow-hidden">
-            <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
-                <h2 class="text-sm font-bold text-slate-900">Stok Unit Kritis</h2>
-                <a href="{{ route('unit-stocks.index') }}" class="text-xs font-semibold text-[#ff6b3d] hover:underline">Replenish →</a>
+    <!-- Center: Nilai Aset / Akurasi + Alert Prioritas -->
+    <div class="xl:col-span-3 flex flex-col gap-4">
+        <div class="bg-white rounded-3xl border border-slate-200/80 p-5 text-center">
+            <div class="text-xs font-semibold text-slate-500">
+                {{ $canViewPrices ? 'Total Nilai Persediaan' : 'Akurasi Stok Opname' }}
             </div>
-            <div class="divide-y divide-slate-100">
-                @forelse($criticalUnits as $cu)
-                    <div class="px-5 py-3 text-xs flex items-center justify-between gap-2">
+            <div class="mt-2 text-2xl font-extrabold text-slate-900">
+                @if($canViewPrices)
+                    Rp {{ number_format($totalInventoryValue, 0, ',', '.') }}
+                @else
+                    {{ $kpis['inventory_accuracy'] }}%
+                @endif
+            </div>
+            <div class="mt-2 inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[11px] font-bold">
+                Akurasi {{ $kpis['inventory_accuracy'] }}% • {{ $totalActiveItems }} Item
+            </div>
+        </div>
+
+        <div class="bg-white rounded-3xl border border-slate-200/80 p-4 flex-1 flex flex-col justify-between">
+            <div class="flex items-center justify-between mb-2">
+                <span class="text-xs font-bold text-slate-900">Alert Prioritas</span>
+                <a href="{{ route('monitoring.alerts') }}" class="text-[11px] font-semibold text-[#ff6b3d] hover:underline">Semua →</a>
+            </div>
+            <div class="space-y-2">
+                @forelse($activeAlerts->take(3) as $alert)
+                    @php
+                        $pColor = match($alert->priority) {
+                            'critical' => 'bg-rose-100 text-rose-700',
+                            'warning' => 'bg-amber-100 text-amber-700',
+                            default => 'bg-sky-100 text-sky-700',
+                        };
+                    @endphp
+                    <div class="p-2.5 rounded-2xl bg-[#f4f6f9] flex items-center justify-between gap-2">
                         <div class="min-w-0">
-                            <div class="font-bold text-slate-900 truncate">{{ $cu['unit_name'] }}</div>
-                            <div class="text-[11px] text-slate-500 truncate">{{ $cu['item_name'] }} ({{ $cu['available_qty'] }}/{{ $cu['min_stock'] }} {{ $cu['uom'] }})</div>
+                            <span class="px-1.5 py-0.5 rounded-full text-[9px] font-bold uppercase {{ $pColor }}">{{ $alert->priority }}</span>
+                            <div class="text-[11px] font-bold text-slate-900 truncate mt-0.5">{{ $alert->title }}</div>
                         </div>
-                        <a href="{{ route('unit-stocks.index', ['unit_id' => $cu['unit_id']]) }}" class="px-2.5 py-1 rounded-full bg-rose-50 text-rose-700 font-bold text-[11px] whitespace-nowrap">
-                            +{{ $cu['recommended_replenish_qty'] }}
-                        </a>
+                        <a href="{{ route('monitoring.alerts') }}" class="text-[10px] font-bold text-[#ff6b3d] whitespace-nowrap">Cek →</a>
                     </div>
                 @empty
-                    <div class="p-6 text-center text-xs text-slate-400">Stok unit aman.</div>
+                    <div class="text-xs text-slate-400 text-center py-4">Tidak ada alert aktif.</div>
                 @endforelse
             </div>
         </div>
+    </div>
 
-        <div class="bg-white rounded-3xl border border-slate-200/70 p-5">
-            <div class="flex items-center justify-between mb-3">
-                <h2 class="text-sm font-bold text-slate-900">Pergerakan 7 Hari</h2>
-                <span class="text-[11px] text-slate-400">Masuk / Keluar</span>
+    <!-- Right: Live Tracking Distribusi Unit (Photo 1 Tracking Delivery Style) -->
+    <div class="xl:col-span-4 bg-white rounded-3xl border border-slate-200/80 p-5 flex flex-col justify-between">
+        <div class="flex items-center justify-between mb-3">
+            <div>
+                <h3 class="text-sm font-bold text-slate-900">Tracking Distribusi</h3>
+                <div class="text-[11px] text-slate-400">Alur pengiriman ke divisi</div>
             </div>
-            @php
-                $maxVal = max(1, collect($movementTrend)->max(fn ($d) => max($d['inbound'], $d['outbound'])));
-            @endphp
-            <div class="space-y-2 text-xs">
-                @foreach($movementTrend as $day)
-                    <div>
-                        <div class="flex justify-between text-[11px] text-slate-500 mb-1">
-                            <span class="font-semibold text-slate-700">{{ $day['label'] }}</span>
-                            <span><strong class="text-emerald-600">+{{ $day['inbound'] }}</strong> / <strong class="text-[#ff6b3d]">-{{ $day['outbound'] }}</strong></span>
-                        </div>
-                        <div class="w-full bg-slate-100 rounded-full h-1.5 overflow-hidden flex gap-0.5">
-                            <div class="bg-emerald-500 h-1.5 rounded-l-full" style="width: {{ round(($day['inbound'] / $maxVal) * 50, 1) }}%"></div>
-                            <div class="bg-[#ff6b3d] h-1.5 rounded-r-full" style="width: {{ round(($day['outbound'] / $maxVal) * 50, 1) }}%"></div>
-                        </div>
-                    </div>
-                @endforeach
-            </div>
+            <a href="{{ route('distributions.index') }}" class="px-3 py-1 rounded-full bg-[#f4f6f9] text-[11px] font-semibold text-slate-700 hover:bg-slate-200/70">Detail</a>
         </div>
+
+        @if($latestDelivery)
+            <div class="p-3.5 rounded-2xl bg-[#f4f6f9] flex items-center justify-between mb-4">
+                <div>
+                    <div class="text-[10px] font-semibold text-slate-400">No. Pengiriman</div>
+                    <div class="text-xs font-extrabold text-slate-900">{{ $latestDelivery->delivery_no }}</div>
+                </div>
+                <span class="px-2.5 py-1 rounded-full text-[10px] font-bold uppercase {{ $latestDelivery->status === 'received' ? 'bg-emerald-100 text-emerald-700' : 'bg-sky-100 text-sky-700' }}">
+                    {{ str_replace('_', ' ', $latestDelivery->status) }}
+                </span>
+            </div>
+
+            <div class="space-y-3 text-xs border-l-2 border-slate-200 ml-2 pl-4">
+                <div class="relative">
+                    <span class="w-2.5 h-2.5 rounded-full bg-slate-900 absolute -left-[21px] top-1"></span>
+                    <div class="font-bold text-slate-900">Permintaan • {{ $latestDelivery->requisition?->requestingUnit?->unit_name ?? 'Unit' }}</div>
+                    <div class="text-[11px] text-slate-400">Pemohon: {{ $latestDelivery->requisition?->requester?->name ?? '-' }}</div>
+                </div>
+                <div class="relative">
+                    <span class="w-2.5 h-2.5 rounded-full bg-[#ff6b3d] absolute -left-[21px] top-1"></span>
+                    <div class="font-bold text-slate-900">ACC &amp; Picking FEFO</div>
+                    <div class="text-[11px] text-slate-400">Petugas: {{ $latestDelivery->dispatcher?->name ?? 'Gudang' }}</div>
+                </div>
+                <div class="relative">
+                    <span class="w-2.5 h-2.5 rounded-full {{ $latestDelivery->status === 'received' ? 'bg-emerald-500' : 'bg-slate-300' }} absolute -left-[21px] top-1"></span>
+                    <div class="font-bold text-slate-900">Diterima Divisi</div>
+                    <div class="text-[11px] text-slate-400">{{ $latestDelivery->receiver?->name ?? 'Menunggu konfirmasi unit' }}</div>
+                </div>
+            </div>
+        @else
+            <div class="py-10 text-center text-xs text-slate-400">Belum ada data pengiriman.</div>
+        @endif
     </div>
 </div>
 
-<!-- Warehouse Stock & ROP Table -->
-<div class="bg-white rounded-3xl border border-slate-200/70 overflow-hidden">
-    <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
-        <h2 class="text-sm font-bold text-slate-900">Posisi Stok Gudang &amp; ROP</h2>
-        <a href="{{ route('warehouse.stocks') }}" class="text-xs font-semibold text-[#ff6b3d] hover:underline">Detail →</a>
+<!-- Bottom Table: Aktivitas Alur Logistik + Filter Pills + Export CSV (Photo 1 & 2 Style) -->
+<div class="bg-white rounded-3xl border border-slate-200/80 overflow-hidden">
+    <div class="px-5 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
+        <div>
+            <h3 class="text-sm font-bold text-slate-900">Aktivitas Alur Logistik</h3>
+            <div class="text-[11px] text-slate-400">Jejak pergerakan stok &amp; petugas (Ledger Terkunci)</div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-1.5 text-xs">
+            @foreach(['all' => 'Semua', 'outbound' => 'Distribusi / Keluar', 'inbound' => 'Masuk', 'consumption' => 'Pemakaian', 'reversal' => 'Reversal'] as $key => $label)
+                <a href="{{ route('dashboard', array_merge(request()->query(), ['flow_filter' => $key])) }}"
+                   class="px-3.5 py-1.5 rounded-full font-semibold transition {{ $flowFilter === $key ? 'bg-slate-900 text-white' : 'bg-[#f4f6f9] text-slate-600 hover:bg-slate-200/70' }}">
+                    {{ $label }}
+                </a>
+            @endforeach
+            <a href="{{ route('reports.export-flow-csv', ['flow_filter' => $flowFilter]) }}" class="px-3.5 py-1.5 rounded-full bg-emerald-600 text-white font-semibold hover:bg-emerald-700 ml-1">
+                Export CSV
+            </a>
+        </div>
     </div>
+
     <div class="overflow-x-auto">
         <table class="w-full text-xs text-left">
             <thead class="bg-[#f4f6f9] text-slate-500 uppercase text-[10px]">
                 <tr>
-                    <th class="px-5 py-3">Barang</th>
-                    <th class="px-4 py-3">Gudang</th>
-                    <th class="px-4 py-3 text-right">Fisik</th>
-                    <th class="px-4 py-3 text-right">Tersedia</th>
-                    <th class="px-4 py-3 text-right">ROP</th>
-                    <th class="px-4 py-3 text-right">Estimasi</th>
-                    <th class="px-4 py-3 text-right">Usulan PR</th>
-                    <th class="px-5 py-3 text-center">Status</th>
+                    <th class="px-5 py-3">No. Transaksi</th>
+                    <th class="px-4 py-3">Alur</th>
+                    <th class="px-4 py-3">Barang &amp; Batch</th>
+                    <th class="px-4 py-3">Lokasi / Divisi</th>
+                    <th class="px-4 py-3 text-right">Qty</th>
+                    <th class="px-4 py-3">Petugas (User)</th>
+                    <th class="px-5 py-3 text-right">Waktu</th>
                 </tr>
             </thead>
             <tbody class="divide-y divide-slate-100">
-                @forelse($evaluations as $ev)
+                @forelse($flowActivities as $line)
                     @php
-                        $stBadge = match($ev['stock_status']) {
-                            'out_of_stock' => ['Kosong', 'bg-rose-100 text-rose-700'],
-                            'critical' => ['Kritis', 'bg-orange-100 text-orange-700'],
-                            'reorder_alert' => ['≤ ROP', 'bg-amber-100 text-amber-700'],
-                            default => ['Normal', 'bg-emerald-100 text-emerald-700'],
-                        };
+                        $tx = $line->transaction;
+                        $locName = $line->location_type === 'warehouse'
+                            ? ($warehouseNames[$line->location_id] ?? 'Gudang #'.$line->location_id)
+                            : ($unitNames[$line->location_id] ?? 'Unit #'.$line->location_id);
+                        $isOut = $line->qty_out > 0;
+                        $qtyVal = $isOut ? $line->qty_out : $line->qty_in;
                     @endphp
                     <tr class="hover:bg-slate-50/70">
-                        <td class="px-5 py-3">
-                            <div class="font-bold text-slate-900">{{ $ev['item_name'] }}</div>
-                            <div class="text-[10px] text-slate-400">{{ $ev['item_code'] }} • {{ $ev['unit_name'] }}</div>
+                        <td class="px-5 py-3 font-mono font-bold text-slate-900">{{ $tx?->transaction_no }}</td>
+                        <td class="px-4 py-3">
+                            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold {{ $isOut ? 'bg-orange-50 text-[#ff6b3d]' : 'bg-emerald-50 text-emerald-700' }}">
+                                {{ $tx?->transaction_type }}
+                            </span>
                         </td>
-                        <td class="px-4 py-3 text-slate-600">{{ $ev['warehouse_name'] }}</td>
-                        <td class="px-4 py-3 text-right">{{ $ev['physical_qty'] }}</td>
-                        <td class="px-4 py-3 text-right font-bold text-slate-900">{{ $ev['available_qty'] }}</td>
-                        <td class="px-4 py-3 text-right text-slate-500">{{ $ev['rop'] }}</td>
-                        <td class="px-4 py-3 text-right text-slate-600">{{ $ev['days_of_supply'] !== null ? $ev['days_of_supply'].' hr' : '-' }}</td>
-                        <td class="px-4 py-3 text-right font-bold text-[#ff6b3d]">{{ $ev['recommended_order_qty'] > 0 ? '+'.$ev['recommended_order_qty'] : '-' }}</td>
-                        <td class="px-5 py-3 text-center">
-                            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold {{ $stBadge[1] }}">{{ $stBadge[0] }}</span>
+                        <td class="px-4 py-3">
+                            <div class="font-bold text-slate-900">{{ $line->item?->name }}</div>
+                            <div class="text-[10px] text-slate-400">Batch: {{ $line->batch?->batch_number ?? '-' }}</div>
                         </td>
+                        <td class="px-4 py-3 text-slate-600">{{ $locName }}</td>
+                        <td class="px-4 py-3 text-right font-bold {{ $isOut ? 'text-[#ff6b3d]' : 'text-emerald-700' }}">
+                            {{ $isOut ? '-' : '+' }}{{ $qtyVal }} {{ $line->item?->baseUnit?->name ?? '' }}
+                        </td>
+                        <td class="px-4 py-3 font-semibold text-slate-800">{{ $tx?->creator?->name ?? 'System' }}</td>
+                        <td class="px-5 py-3 text-right text-slate-400">{{ $tx?->transaction_date?->format('d M H:i') ?? $tx?->created_at?->format('d M H:i') }}</td>
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="8" class="px-5 py-8 text-center text-slate-400">Tidak ada data.</td>
+                        <td colspan="7" class="px-5 py-8 text-center text-slate-400">Belum ada aktivitas alur logistik.</td>
                     </tr>
                 @endforelse
             </tbody>

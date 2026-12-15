@@ -121,12 +121,38 @@ class DashboardController extends Controller
             ];
         }
 
+        $flowFilter = $request->string('flow_filter')->toString() ?: 'all';
+
+        $latestDelivery = Delivery::query()
+            ->with([
+                'requisition.requestingUnit',
+                'requisition.warehouse',
+                'requisition.requester',
+                'requisition.approver',
+                'dispatcher',
+                'receiver',
+                'lines.item.baseUnit',
+            ])
+            ->orderByDesc('id')
+            ->first();
+
+        $flowActivities = InventoryTransactionLine::query()
+            ->with(['transaction.creator', 'item.baseUnit', 'batch'])
+            ->when($flowFilter === 'inbound', fn ($q) => $q->where('qty_in', '>', 0))
+            ->when($flowFilter === 'outbound', fn ($q) => $q->where('qty_out', '>', 0))
+            ->when($flowFilter === 'consumption', fn ($q) => $q->whereHas('transaction', fn ($tq) => $tq->where('transaction_type', 'unit_consumption')))
+            ->when($flowFilter === 'reversal', fn ($q) => $q->whereHas('transaction', fn ($tq) => $tq->where('transaction_type', 'reversal')->orWhere('is_reversed', true)))
+            ->orderByDesc('id')
+            ->limit(10)
+            ->get();
+
         return view('dashboard.index', [
             'warehouses' => $warehouses,
             'categories' => $categories,
             'selectedWarehouseId' => $warehouseId,
             'selectedCategoryId' => $categoryId,
             'selectedStockStatus' => $stockFilter,
+            'flowFilter' => $flowFilter,
             'totalActiveItems' => Item::query()->where('status', 'active')->count(),
             'totalInventoryValue' => $analytics['kpis']['total_inventory_value'],
             'stockCounts' => $stockCounts,
@@ -142,6 +168,10 @@ class DashboardController extends Controller
             'evaluations' => array_slice($evaluations, 0, 12),
             'movementTrend' => $movementTrend,
             'kpis' => $analytics['kpis'],
+            'latestDelivery' => $latestDelivery,
+            'flowActivities' => $flowActivities,
+            'warehouseNames' => $warehouses->pluck('name', 'id'),
+            'unitNames' => $units->pluck('unit_name', 'id'),
         ]);
     }
 }
