@@ -136,21 +136,6 @@ class DatabaseSeeder extends Seeder
         $petugasUnitIgd = User::query()->updateOrCreate(['email' => 'perawat.igd@simrs.local'], [
             'name' => 'Ns. Riko Saputra (IGD)', 'password' => $password, 'role' => UserRole::PetugasUnit, 'hospital_unit_id' => $unitIgd->id, 'can_access_all_locations' => false, 'is_active' => true,
         ]);
-        $petugasUnitRanap = User::query()->updateOrCreate(['email' => 'perawat.ranap@simrs.local'], [
-            'name' => 'Ns. Sari Dewi (Rawat Inap)', 'password' => $password, 'role' => UserRole::PetugasUnit, 'hospital_unit_id' => $unitRanap->id, 'can_access_all_locations' => false, 'is_active' => true,
-        ]);
-        $petugasUnitIcu = User::query()->updateOrCreate(['email' => 'perawat.icu@simrs.local'], [
-            'name' => 'Ns. Dimas Putra (ICU & OK)', 'password' => $password, 'role' => UserRole::PetugasUnit, 'hospital_unit_id' => $unitIcu->id, 'can_access_all_locations' => false, 'is_active' => true,
-        ]);
-        $petugasUnitGizi = User::query()->updateOrCreate(['email' => 'petugas.gizi@simrs.local'], [
-            'name' => 'Lestari (Instalasi Gizi)', 'password' => $password, 'role' => UserRole::PetugasUnit, 'hospital_unit_id' => $unitGizi->id, 'can_access_all_locations' => false, 'is_active' => true,
-        ]);
-        $petugasUnitFarmasi = User::query()->updateOrCreate(['email' => 'petugas.farmasi@simrs.local'], [
-            'name' => 'apt. Nadia (Farmasi)', 'password' => $password, 'role' => UserRole::PetugasUnit, 'hospital_unit_id' => $unitFarmasi->id, 'can_access_all_locations' => false, 'is_active' => true,
-        ]);
-        $petugasUnitCssd = User::query()->updateOrCreate(['email' => 'petugas.cssd@simrs.local'], [
-            'name' => 'Yudi Prasetyo (CSSD)', 'password' => $password, 'role' => UserRole::PetugasUnit, 'hospital_unit_id' => $unitCssd->id, 'can_access_all_locations' => false, 'is_active' => true,
-        ]);
         User::query()->updateOrCreate(['email' => 'manajemen@simrs.local'], [
             'name' => 'Direktur Operasional RS', 'password' => $password, 'role' => UserRole::Manajemen, 'can_access_all_locations' => true, 'is_active' => true,
         ]);
@@ -515,12 +500,12 @@ class DatabaseSeeder extends Seeder
         // 9B. Seed 3-Month Historical Inbound & Outbound Transactions (90 days monitoring + Dana Keluar)
         $historyDays = [82, 68, 54, 41, 29, 18, 9];
         $histItems = [
-            [$itemSpuit, $uomBox, $unitFarmasi, $petugasUnitFarmasi, 40, 12],
-            [$itemInfusSet, $uomBox, $unitIcu, $petugasUnitIcu, 30, 8],
-            [$itemNacl, $uomBtl, $unitFarmasi, $petugasUnitFarmasi, 120, 35],
-            [$itemPouch, $uomPack, $unitCssd, $petugasUnitCssd, 20, 5],
-            [$itemSusu, $uomBox, $unitGizi, $petugasUnitGizi, 35, 10],
-            [$itemDisinfektan, $uomBtl, $unitRanap, $petugasUnitRanap, 25, 6],
+            [$itemSpuit, $uomBox, $unitFarmasi, $petugasUnitIgd, 40, 12],
+            [$itemInfusSet, $uomBox, $unitIcu, $petugasUnitIgd, 30, 8],
+            [$itemNacl, $uomBtl, $unitFarmasi, $petugasUnitIgd, 120, 35],
+            [$itemPouch, $uomPack, $unitCssd, $petugasUnitIgd, 20, 5],
+            [$itemSusu, $uomBox, $unitGizi, $petugasUnitIgd, 35, 10],
+            [$itemDisinfektan, $uomBtl, $unitRanap, $petugasUnitIgd, 25, 6],
         ];
 
         foreach ($historyDays as $idx => $daysAgo) {

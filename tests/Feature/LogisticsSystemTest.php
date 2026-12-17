@@ -445,6 +445,7 @@ class LogisticsSystemTest extends TestCase
                 "Expected seeded dummy data in table [{$tableName}], but found 0 rows."
             );
         }
+        $this->assertSame(8, User::query()->count());
         $this->assertGreaterThan(0, InventoryTransaction::query()->where('transaction_type', 'reversal')->count());
         $this->assertGreaterThan(0, GoodsReceipt::query()->where('status', 'draft')->count());
         $this->assertGreaterThan(0, Delivery::query()->where('status', 'in_transit')->count());

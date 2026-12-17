@@ -70,18 +70,18 @@ class ComprehensiveDummyDataSeeder extends Seeder
         /** @var AuditService $audit */
         $audit = app(AuditService::class);
 
-        // Fetch existing core users
+        // Fetch existing 8 core RBAC users (strictly 1 user per role)
         $admin = User::query()->where('role', UserRole::Admin->value)->firstOrFail();
         $kaLogistik = User::query()->where('role', UserRole::KepalaLogistik->value)->firstOrFail();
         $petugasGudang = User::query()->where('role', UserRole::PetugasGudang->value)->firstOrFail();
         $petugasPengadaan = User::query()->where('role', UserRole::PetugasPengadaan->value)->firstOrFail();
         $kepalaUnitIgd = User::query()->where('role', UserRole::KepalaUnit->value)->firstOrFail();
-        $petugasUnitIgd = User::query()->where('email', 'perawat.igd@simrs.local')->firstOrFail();
-        $petugasRanap = User::query()->where('email', 'perawat.ranap@simrs.local')->first() ?? $petugasUnitIgd;
-        $petugasIcu = User::query()->where('email', 'perawat.icu@simrs.local')->first() ?? $petugasUnitIgd;
-        $petugasGizi = User::query()->where('email', 'petugas.gizi@simrs.local')->first() ?? $petugasUnitIgd;
-        $petugasFarmasi = User::query()->where('email', 'petugas.farmasi@simrs.local')->first() ?? $petugasUnitIgd;
-        $petugasCssd = User::query()->where('email', 'petugas.cssd@simrs.local')->first() ?? $petugasUnitIgd;
+        $petugasUnitIgd = User::query()->where('role', UserRole::PetugasUnit->value)->firstOrFail();
+        $petugasRanap = $petugasUnitIgd;
+        $petugasIcu = $petugasUnitIgd;
+        $petugasGizi = $petugasUnitIgd;
+        $petugasFarmasi = $petugasUnitIgd;
+        $petugasCssd = $petugasUnitIgd;
 
         // Notification preferences for all users across channels
         foreach (User::query()->get() as $u) {
