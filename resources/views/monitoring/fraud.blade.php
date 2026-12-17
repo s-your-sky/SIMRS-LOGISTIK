@@ -46,7 +46,7 @@
             <tbody class="divide-y divide-slate-100">
                 @forelse($withdrawals as $tx)
                     <tr class="hover:bg-slate-50/70">
-                        <td class="px-5 py-3 text-slate-500">{{ $tx->transaction_at?->format('Y-m-d H:i') }}</td>
+                        <td class="px-5 py-3 text-slate-500">{{ $tx->transaction_date?->format('Y-m-d H:i') }}</td>
                         <td class="px-4 py-3 font-bold text-slate-900">{{ $tx->transaction_no }}</td>
                         <td class="px-4 py-3"><span class="px-2.5 py-0.5 rounded-full bg-slate-100 text-[10px] font-bold">{{ $tx->transaction_type }}</span></td>
                         <td class="px-4 py-3">

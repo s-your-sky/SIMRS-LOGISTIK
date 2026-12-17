@@ -39,6 +39,11 @@ class StockAdjustment extends Model
         return $this->belongsTo(StockOpname::class);
     }
 
+    public function warehouse(): BelongsTo
+    {
+        return $this->belongsTo(Warehouse::class, 'location_id');
+    }
+
     public function creator(): BelongsTo
     {
         return $this->belongsTo(User::class, 'created_by');

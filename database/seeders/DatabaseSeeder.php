@@ -297,6 +297,8 @@ class DatabaseSeeder extends Seeder
 
         // Only run transactional seeding once so re-seeding is idempotent
         if (GoodsReceipt::query()->exists()) {
+            $this->call(ComprehensiveDummyDataSeeder::class);
+
             return;
         }
 
@@ -617,5 +619,7 @@ class DatabaseSeeder extends Seeder
                 RoleTask::query()->create($t);
             }
         }
+
+        $this->call(ComprehensiveDummyDataSeeder::class);
     }
 }

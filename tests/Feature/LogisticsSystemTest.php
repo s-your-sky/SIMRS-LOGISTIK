@@ -385,6 +385,7 @@ class LogisticsSystemTest extends TestCase
             route('master.warehouses'),
             route('master.hospital-units'),
             route('master.parameters'),
+            route('master.prices'),
             route('requisitions.index'),
             route('distributions.index'),
             route('returns.index'),
@@ -400,8 +401,13 @@ class LogisticsSystemTest extends TestCase
             route('unit-stocks.consumptions'),
             route('monitoring.alerts'),
             route('monitoring.batches'),
+            route('monitoring.fraud'),
             route('reports.index'),
+            route('reports.financial'),
             route('analytics.index'),
+            route('integrations.simrs'),
+            route('api.sync.stocks'),
+            route('api.sync.transactions'),
             route('settings.index'),
             route('settings.audit-logs'),
         ];
@@ -410,7 +416,38 @@ class LogisticsSystemTest extends TestCase
             $this->actingAs($kaLogistik)->get($url)->assertOk();
         }
 
+        foreach (['stock', 'inbound', 'outbound', 'requisitions', 'procurement', 'consumption', 'expiry', 'opname', 'transfers'] as $reportType) {
+            $this->actingAs($kaLogistik)->get(route('reports.index', ['type' => $reportType]))->assertOk();
+        }
+
         $csvResponse = $this->actingAs($kaLogistik)->get(route('reports.export-csv', ['type' => 'stock']));
         $csvResponse->assertOk();
+        $this->actingAs($kaLogistik)->get(route('reports.export-financial-csv'))->assertOk();
+        $this->actingAs($kaLogistik)->get(route('reports.export-flow-csv'))->assertOk();
+
+        // Verify every single domain table across all menus has rich seeded dummy records
+        $nonEmptyTables = [
+            'users', 'item_categories', 'units_of_measure', 'warehouses', 'warehouse_locations',
+            'hospital_units', 'suppliers', 'items', 'item_unit_conversions', 'item_suppliers',
+            'inventory_parameters', 'item_batches', 'inventory_balances', 'inventory_transactions',
+            'inventory_transaction_lines', 'stock_opnames', 'stock_opname_lines', 'stock_adjustments',
+            'stock_adjustment_lines', 'purchase_requisitions', 'purchase_requisition_lines',
+            'purchase_orders', 'purchase_order_lines', 'goods_receipts', 'goods_receipt_lines',
+            'requisitions', 'requisition_lines', 'approvals', 'picking_orders', 'picking_order_lines',
+            'deliveries', 'delivery_lines', 'warehouse_transfers', 'warehouse_transfer_lines',
+            'unit_consumptions', 'returns', 'return_lines', 'inventory_alerts', 'alert_actions',
+            'notification_preferences', 'system_settings', 'audit_logs', 'team_messages', 'role_tasks',
+        ];
+        foreach ($nonEmptyTables as $tableName) {
+            $this->assertGreaterThan(
+                0,
+                \Illuminate\Support\Facades\DB::table($tableName)->count(),
+                "Expected seeded dummy data in table [{$tableName}], but found 0 rows."
+            );
+        }
+        $this->assertGreaterThan(0, InventoryTransaction::query()->where('transaction_type', 'reversal')->count());
+        $this->assertGreaterThan(0, GoodsReceipt::query()->where('status', 'draft')->count());
+        $this->assertGreaterThan(0, Delivery::query()->where('status', 'in_transit')->count());
+        $this->assertGreaterThan(0, Delivery::query()->where('status', 'exception')->count());
     }
 }
