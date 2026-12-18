@@ -75,7 +75,7 @@
                                     </div>
                                     <div>
                                         <label class="text-[11px] font-semibold text-slate-600 block mb-0.5">Jumlah Kirim</label>
-                                        <input type="number" step="0.01" min="0.01" name="quantity_sent" value="{{ $topFefo['suggested_qty'] ?? $line->remainingQty() }}" required class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 bg-white">
+                                        <input type="number" step="1" min="1" name="quantity_sent" value="{{ (int) ($topFefo['suggested_qty'] ?? $line->remainingQty()) }}" required class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 bg-white">
                                     </div>
                                     <div>
                                         <label class="text-[11px] font-semibold text-slate-600 block mb-0.5">Alasan Override FEFO</label>
@@ -128,7 +128,7 @@
                                 <div>Dikirim Gudang: <strong>{{ $dLine->quantity_sent }} {{ $dLine->item?->baseUnit?->name }}</strong></div>
                                 <div>
                                     <label class="text-[11px] text-slate-600 mr-1">Diterima Fisik:</label>
-                                    <input type="number" step="0.01" min="0" max="{{ $dLine->quantity_sent }}" name="received_qty[{{ $dLine->id }}]" value="{{ $dLine->quantity_sent }}" class="w-24 rounded-lg border border-slate-300 px-2 py-1 bg-white">
+                                    <input type="number" step="1" min="0" max="{{ (int) $dLine->quantity_sent }}" name="received_qty[{{ $dLine->id }}]" value="{{ (int) $dLine->quantity_sent }}" class="w-24 rounded-lg border border-slate-300 px-2 py-1 bg-white">
                                 </div>
                                 <input type="text" name="discrepancy_notes[{{ $dLine->id }}]" placeholder="Catatan jika selisih..." class="rounded-lg border border-slate-300 px-2.5 py-1 bg-white">
                             </div>

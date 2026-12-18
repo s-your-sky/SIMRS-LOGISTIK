@@ -50,15 +50,15 @@
         </div>
         <div>
             <label class="font-semibold block mb-1">Jml Diterima *</label>
-            <input type="number" step="0.01" min="0.01" name="received_qty" value="25" required class="w-full rounded-lg border border-slate-300 px-3 py-1.5">
+            <input type="number" step="1" min="1" name="received_qty" value="25" required class="w-full rounded-lg border border-slate-300 px-3 py-1.5">
         </div>
         <div>
             <label class="font-semibold block mb-1">Jml Ditolak</label>
-            <input type="number" step="0.01" min="0" name="rejected_qty" value="0" class="w-full rounded-lg border border-slate-300 px-3 py-1.5">
+            <input type="number" step="1" min="0" name="rejected_qty" value="0" class="w-full rounded-lg border border-slate-300 px-3 py-1.5">
         </div>
         <div>
             <label class="font-semibold block mb-1">Jml Karantina</label>
-            <input type="number" step="0.01" min="0" name="quarantine_qty" value="0" class="w-full rounded-lg border border-slate-300 px-3 py-1.5">
+            <input type="number" step="1" min="0" name="quarantine_qty" value="0" class="w-full rounded-lg border border-slate-300 px-3 py-1.5">
         </div>
         <div>
             <label class="font-semibold block mb-1">Nomor Batch / Lot</label>

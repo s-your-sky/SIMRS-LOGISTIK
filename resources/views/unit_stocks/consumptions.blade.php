@@ -5,7 +5,11 @@
 @section('subheader', 'Mencatat konsumsi aktual unit untuk akurasi stok unit dan perhitungan rata-rata penggunaan harian (Bab 5.9)')
 
 @section('content')
-@php $canOperateUnit = auth()->user()?->roleEnum()->canOperateUnit() ?? false; @endphp
+@php
+    $user = auth()->user();
+    $canOperateUnit = $user?->roleEnum()->canOperateUnit() ?? false;
+    $isUnitLocked = ($user?->hospital_unit_id !== null) && ! ($user?->can_access_all_locations ?? false);
+@endphp
 
 @if($canOperateUnit)
 <div class="bg-white rounded-2xl border border-slate-200 p-5">
@@ -17,14 +21,14 @@
             <select name="balance_id" required class="w-full rounded-lg border border-slate-300 px-3 py-1.5 bg-white">
                 @foreach($availableUnitBalances as $ub)
                     <option value="{{ $ub->id }}">
-                        Unit #{{ $ub->location_id }} — {{ $ub->item?->name }} @if($ub->batch) [Batch {{ $ub->batch->batch_number }}] @endif (Tersedia: {{ $ub->availableQty() }} {{ $ub->item?->baseUnit?->name }})
+                        @if(! $isUnitLocked){{ $unitNames[$ub->location_id] ?? 'Unit' }} — @endif{{ $ub->item?->name }} @if($ub->batch) [Batch {{ $ub->batch->batch_number }}] @endif (Tersedia: {{ (int) $ub->availableQty() }} {{ $ub->item?->baseUnit?->name }})
                     </option>
                 @endforeach
             </select>
         </div>
         <div>
             <label class="font-semibold block mb-1">Jumlah Digunakan *</label>
-            <input type="number" step="0.01" min="0.01" name="quantity" value="1" required class="w-full rounded-lg border border-slate-300 px-3 py-1.5">
+            <input type="number" step="1" min="1" name="quantity" value="1" required class="w-full rounded-lg border border-slate-300 px-3 py-1.5">
         </div>
         <div>
             <label class="font-semibold block mb-1">Keperluan / Tindakan *</label>
@@ -43,7 +47,9 @@
         <thead class="bg-slate-50 text-slate-600 uppercase text-[11px] border-b border-slate-200">
             <tr>
                 <th class="px-4 py-3">No. Konsumsi &amp; Waktu</th>
-                <th class="px-4 py-3">Unit</th>
+                @if(! $isUnitLocked)
+                    <th class="px-4 py-3">Unit</th>
+                @endif
                 <th class="px-4 py-3">Barang &amp; Batch</th>
                 <th class="px-4 py-3 text-right">Jumlah</th>
                 <th class="px-4 py-3">Keperluan</th>
@@ -57,7 +63,9 @@
                         <div class="font-mono font-bold">{{ $c->consumption_no }}</div>
                         <div class="text-[11px] text-slate-400">{{ $c->consumption_date?->format('d M Y H:i') }}</div>
                     </td>
-                    <td class="px-4 py-3 font-semibold">{{ $c->hospitalUnit?->unit_name }}</td>
+                    @if(! $isUnitLocked)
+                        <td class="px-4 py-3 font-semibold">{{ $c->hospitalUnit?->unit_name }}</td>
+                    @endif
                     <td class="px-4 py-3">
                         <div class="font-semibold text-slate-900">{{ $c->item?->name }}</div>
                         <div class="text-[11px] text-slate-400">Batch: {{ $c->batch?->batch_number ?? '-' }}</div>
@@ -67,7 +75,7 @@
                     <td class="px-4 py-3">{{ $c->recorder?->name }}</td>
                 </tr>
             @empty
-                <tr><td colspan="6" class="px-4 py-8 text-center text-slate-400">Belum ada pencatatan konsumsi aktual unit.</td></tr>
+                <tr><td colspan="{{ $isUnitLocked ? 5 : 6 }}" class="px-4 py-8 text-center text-slate-400">Belum ada pencatatan konsumsi aktual unit.</td></tr>
             @endforelse
         </tbody>
     </table>

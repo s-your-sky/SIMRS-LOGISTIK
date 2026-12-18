@@ -39,7 +39,7 @@
         </div>
         <div>
             <label class="font-semibold block mb-1">Hasil Hitung Fisik *</label>
-            <input type="number" step="0.01" min="0" name="physical_qty" required placeholder="Contoh: 28" class="w-full rounded-lg border border-slate-300 px-3 py-1.5">
+            <input type="number" step="1" min="0" name="physical_qty" required placeholder="Contoh: 28" class="w-full rounded-lg border border-slate-300 px-3 py-1.5">
         </div>
         <div>
             <label class="font-semibold block mb-1">Alasan / Keterangan</label>

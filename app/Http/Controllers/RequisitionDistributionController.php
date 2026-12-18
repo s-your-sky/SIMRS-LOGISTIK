@@ -87,7 +87,7 @@ class RequisitionDistributionController extends Controller
             'needed_date' => ['nullable', 'date'],
             'reason' => ['nullable', 'string', 'max:500'],
             'item_id' => ['required', 'exists:items,id'],
-            'requested_qty' => ['required', 'numeric', 'min:0.01'],
+            'requested_qty' => ['required', 'integer', 'min:1'],
             'submit_mode' => ['nullable', Rule::in(['draft', 'submit'])],
         ]);
 

@@ -11,6 +11,7 @@ use App\Models\Warehouse;
 use App\Services\AuditService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
@@ -97,6 +98,121 @@ class SettingsController extends Controller
         );
 
         return redirect()->route('settings.index')->with('success', "Hak akses pengguna {$user->name} berhasil diperbarui.");
+    }
+
+    public function storeUser(Request $request): RedirectResponse
+    {
+        /** @var User $actor */
+        $actor = $request->user();
+        if ($actor->roleEnum() !== UserRole::Admin) {
+            abort(403, 'Hanya Admin SIMRS yang berwenang menambah pengguna.');
+        }
+
+        $roleValues = array_map(fn (UserRole $r): string => $r->value, UserRole::cases());
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'email' => ['required', 'email', 'max:255', 'unique:users,email'],
+            'password' => ['required', 'string', 'min:6'],
+            'role' => ['required', Rule::in($roleValues)],
+            'warehouse_id' => ['nullable', 'exists:warehouses,id'],
+            'hospital_unit_id' => ['nullable', 'exists:hospital_units,id'],
+        ]);
+
+        $newUser = User::query()->create([
+            'name' => $validated['name'],
+            'email' => $validated['email'],
+            'password' => Hash::make($validated['password']),
+            'role' => $validated['role'],
+            'warehouse_id' => $validated['warehouse_id'] ?? null,
+            'hospital_unit_id' => $validated['hospital_unit_id'] ?? null,
+            'can_access_all_locations' => $request->boolean('can_access_all_locations'),
+            'is_active' => true,
+        ]);
+
+        $this->auditService->record(
+            'create_user',
+            User::class,
+            $newUser->id,
+            "Menambahkan akun pengguna baru {$newUser->name} ({$newUser->email}) dengan peran {$validated['role']}",
+            null,
+            null,
+            ['email' => $newUser->email, 'role' => $validated['role']],
+            $actor,
+        );
+
+        return redirect()->route('settings.index')->with('success', "Pengguna {$newUser->name} berhasil ditambahkan.");
+    }
+
+    public function updateUser(Request $request, User $user): RedirectResponse
+    {
+        /** @var User $actor */
+        $actor = $request->user();
+        if ($actor->roleEnum() !== UserRole::Admin) {
+            abort(403, 'Hanya Admin SIMRS yang berwenang mengedit pengguna.');
+        }
+
+        $roleValues = array_map(fn (UserRole $r): string => $r->value, UserRole::cases());
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user->id)],
+            'password' => ['nullable', 'string', 'min:6'],
+            'role' => ['required', Rule::in($roleValues)],
+            'warehouse_id' => ['nullable', 'exists:warehouses,id'],
+            'hospital_unit_id' => ['nullable', 'exists:hospital_units,id'],
+        ]);
+
+        $data = [
+            'name' => $validated['name'],
+            'email' => $validated['email'],
+            'role' => $validated['role'],
+            'warehouse_id' => $validated['warehouse_id'] ?? null,
+            'hospital_unit_id' => $validated['hospital_unit_id'] ?? null,
+            'can_access_all_locations' => $request->boolean('can_access_all_locations'),
+            'is_active' => $request->boolean('is_active', true),
+        ];
+
+        if (! empty($validated['password'])) {
+            $data['password'] = Hash::make($validated['password']);
+        }
+
+        $user->update($data);
+
+        $this->auditService->record(
+            'update_user_profile',
+            User::class,
+            $user->id,
+            "Memperbarui profil/hak akses pengguna {$user->name} ({$validated['role']})",
+            null,
+            null,
+            ['email' => $user->email, 'role' => $validated['role']],
+            $actor,
+        );
+
+        return redirect()->route('settings.index')->with('success', "Profil pengguna {$user->name} berhasil diperbarui.");
+    }
+
+    public function updateOwnProfile(Request $request): RedirectResponse
+    {
+        /** @var User $actor */
+        $actor = $request->user();
+
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($actor->id)],
+            'password' => ['nullable', 'string', 'min:6'],
+        ]);
+
+        $data = [
+            'name' => $validated['name'],
+            'email' => $validated['email'],
+        ];
+        if (! empty($validated['password'])) {
+            $data['password'] = Hash::make($validated['password']);
+        }
+
+        $actor->update($data);
+
+        return redirect()->back()->with('success', 'Profil akun Anda berhasil diperbarui.');
     }
 
     public function auditLogs(Request $request): View

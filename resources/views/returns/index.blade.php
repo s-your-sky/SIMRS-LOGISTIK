@@ -54,7 +54,7 @@
         </div>
         <div>
             <label class="font-semibold block mb-1">Jumlah *</label>
-            <input type="number" step="0.01" min="0.01" name="quantity" value="2" required class="w-full rounded-lg border border-slate-300 px-3 py-1.5">
+            <input type="number" step="1" min="1" name="quantity" value="2" required class="w-full rounded-lg border border-slate-300 px-3 py-1.5">
         </div>
         <div>
             <label class="font-semibold block mb-1">Kondisi Fisik *</label>

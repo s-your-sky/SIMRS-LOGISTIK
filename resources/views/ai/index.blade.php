@@ -106,7 +106,7 @@
                                         <input type="text" name="items[{{ $idx }}][batch_number]" value="{{ $item['batch_number'] }}" placeholder="No. Batch"
                                                class="w-28 rounded-full border border-slate-200 bg-[#f4f6f9] px-3 py-1 text-xs">
                                     @endif
-                                    <input type="number" step="0.01" min="0.01" name="items[{{ $idx }}][qty]" value="{{ $item['qty'] }}"
+                                    <input type="number" step="1" min="1" name="items[{{ $idx }}][qty]" value="{{ (int) $item['qty'] }}"
                                            class="w-20 rounded-full border border-slate-200 bg-[#f4f6f9] px-3 py-1 text-xs font-bold text-right">
                                     <span class="text-slate-500 font-semibold">{{ $item['unit_name'] }}</span>
                                 </div>

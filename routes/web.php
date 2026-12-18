@@ -243,9 +243,16 @@ Route::middleware('auth')->group(function (): void {
     Route::post('/settings', [SettingsController::class, 'updateSettings'])
         ->middleware('role:admin,kepala_logistik')
         ->name('settings.update');
+    Route::post('/settings/users', [SettingsController::class, 'storeUser'])
+        ->middleware('role:admin')
+        ->name('settings.users.store');
+    Route::post('/settings/users/{user}', [SettingsController::class, 'updateUser'])
+        ->middleware('role:admin')
+        ->name('settings.users.update');
     Route::post('/settings/users/{user}/role', [SettingsController::class, 'updateUserRole'])
         ->middleware('role:admin')
         ->name('settings.users.role');
+    Route::post('/profile', [SettingsController::class, 'updateOwnProfile'])->name('profile.update');
     Route::get('/settings/audit-logs', [SettingsController::class, 'auditLogs'])
         ->middleware('role:admin,kepala_logistik,manajemen,auditor')
         ->name('settings.audit-logs');

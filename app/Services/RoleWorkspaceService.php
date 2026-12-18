@@ -197,7 +197,7 @@ class RoleWorkspaceService
                 ]);
             }
 
-            $pendingAdj = StockAdjustment::query()->where('status', 'pending')->limit(3)->get();
+            $pendingAdj = StockAdjustment::query()->where('approval_status', 'pending')->limit(3)->get();
             foreach ($pendingAdj as $adj) {
                 $items->push([
                     'color' => 'bg-rose-500',

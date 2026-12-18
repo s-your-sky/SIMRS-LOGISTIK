@@ -54,7 +54,7 @@
         </div>
         <div>
             <label class="font-semibold block mb-1">Jumlah Diminta *</label>
-            <input type="number" step="0.01" min="1" name="requested_qty" value="10" required class="w-full rounded-lg border border-slate-300 px-3 py-1.5">
+            <input type="number" step="1" min="1" name="requested_qty" value="10" required class="w-full rounded-lg border border-slate-300 px-3 py-1.5">
         </div>
         <div>
             <label class="font-semibold block mb-1">Urgensi *</label>
@@ -179,7 +179,7 @@
                             <form method="POST" action="{{ route('requisitions.decide', $req) }}" class="flex flex-wrap items-center gap-1.5">
                                 @csrf
                                 @foreach($req->lines as $l)
-                                    <input type="number" step="0.01" name="approved_qty[{{ $l->id }}]" value="{{ $l->requested_qty }}" title="Jml Disetujui {{ $l->item?->name }}" class="w-20 rounded-lg border border-slate-300 px-2 py-1 text-right">
+                                    <input type="number" step="1" min="0" name="approved_qty[{{ $l->id }}]" value="{{ (int) $l->requested_qty }}" title="Jml Disetujui {{ $l->item?->name }}" class="w-20 rounded-lg border border-slate-300 px-2 py-1 text-right">
                                 @endforeach
                                 <input type="text" name="notes" placeholder="Catatan persetujuan..." class="rounded-lg border border-slate-300 px-2.5 py-1">
                                 <button type="submit" name="decision" value="approved" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white font-semibold cursor-pointer">Setujui</button>

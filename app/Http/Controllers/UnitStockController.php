@@ -160,6 +160,7 @@ class UnitStockController extends Controller
 
         return view('unit_stocks.consumptions', [
             'units' => $units,
+            'unitNames' => $units->pluck('unit_name', 'id'),
             'selectedUnitId' => $selectedUnitId,
             'consumptions' => $consumptionsQuery->limit(100)->get(),
             'availableUnitBalances' => $availableUnitBalances,
@@ -170,7 +171,7 @@ class UnitStockController extends Controller
     {
         $validated = $request->validate([
             'balance_id' => ['required', 'exists:inventory_balances,id'],
-            'quantity' => ['required', 'numeric', 'min:0.01'],
+            'quantity' => ['required', 'integer', 'min:1'],
             'activity_purpose' => ['required', 'string', 'max:255'],
         ]);
 

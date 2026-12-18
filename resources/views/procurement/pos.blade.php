@@ -54,7 +54,7 @@
         </div>
         <div>
             <label class="font-semibold block mb-1">Jumlah (Jika tanpa PR)</label>
-            <input type="number" step="0.01" name="ordered_qty" value="50" class="w-full rounded-lg border border-slate-300 px-3 py-1.5">
+            <input type="number" step="1" min="1" name="ordered_qty" value="50" class="w-full rounded-lg border border-slate-300 px-3 py-1.5">
         </div>
         <div class="md:col-span-6 flex justify-end">
             <button type="submit" class="px-4 py-2 rounded-xl bg-main hover:bg-main-hover text-slate-900 font-semibold cursor-pointer">Terbitkan Purchase Order</button>

@@ -179,7 +179,7 @@ class AiAssistantController extends Controller
             'reason' => ['nullable', 'string', 'max:255'],
             'items' => ['required', 'array', 'min:1'],
             'items.*.item_id' => ['required', 'exists:items,id'],
-            'items.*.qty' => ['required', 'numeric', 'min:0.01'],
+            'items.*.qty' => ['required', 'integer', 'min:1'],
             'items.*.batch_number' => ['nullable', 'string', 'max:80'],
         ]);
 

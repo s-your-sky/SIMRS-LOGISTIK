@@ -17,6 +17,7 @@ use App\Services\RoleWorkspaceService;
 use App\Services\SmartInventoryService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\View\View;
 
 class DashboardController extends Controller
@@ -28,7 +29,11 @@ class DashboardController extends Controller
 
     public function index(Request $request): View
     {
-        $this->smartInventory->syncAlerts();
+        Cache::remember('smart_alerts_last_sync', 300, function (): bool {
+            $this->smartInventory->syncAlerts();
+
+            return true;
+        });
 
         $warehouseId = $request->integer('warehouse_id') ?: null;
         $categoryId = $request->integer('category_id') ?: null;
