@@ -374,7 +374,7 @@ class MasterDataController extends Controller
         if ($supplierId !== null) {
             ItemSupplier::query()->updateOrCreate(
                 ['item_id' => $item->id, 'supplier_id' => $supplierId],
-                ['unit_price' => $newCost, 'is_primary' => true]
+                ['last_unit_price' => $newCost, 'is_preferred' => true]
             );
         }
 

@@ -69,13 +69,13 @@ class IntegrationController extends Controller
     {
         $transactions = InventoryTransaction::query()
             ->with(['creator:id,name,email,role', 'lines.item:id,item_code,name'])
-            ->orderByDesc('transaction_at')
+            ->orderByDesc('transaction_date')
             ->limit(100)
             ->get()
             ->map(fn (InventoryTransaction $tx): array => [
                 'transaction_no' => $tx->transaction_no,
                 'type' => $tx->transaction_type,
-                'transaction_at' => $tx->transaction_at?->toIso8601String(),
+                'transaction_at' => $tx->transaction_date?->toIso8601String(),
                 'actor' => [
                     'id' => $tx->creator?->id,
                     'name' => $tx->creator?->name,

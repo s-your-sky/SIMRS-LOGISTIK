@@ -332,11 +332,11 @@
         </span>
     </div>
 
-    <div class="grid grid-cols-1 lg:grid-cols-12">
-        <!-- Left Avatar / Role Rail -->
-        <div class="lg:col-span-2 border-b lg:border-b-0 lg:border-r border-slate-100 p-3 flex lg:flex-col gap-2 overflow-x-auto bg-[#fafbfc]">
+    <div class="flex flex-col lg:flex-row lg:h-[400px]">
+        <!-- Left Avatar / Role Sidebar (Bounded Height & Scrollable) -->
+        <div class="lg:w-60 xl:w-64 flex-shrink-0 border-b lg:border-b-0 lg:border-r border-slate-100 p-3 flex lg:flex-col gap-2 overflow-x-auto lg:overflow-x-hidden lg:overflow-y-auto lg:h-full bg-[#fafbfc]">
             <a href="{{ route('dashboard', array_merge(request()->query(), ['chat_channel' => 'all'])) }}#team-chat"
-               class="flex items-center gap-2 p-2 rounded-2xl transition {{ $chatChannel === 'all' ? 'bg-slate-900 text-white' : 'hover:bg-slate-100 text-slate-700' }}">
+               class="flex items-center gap-2 p-2 rounded-2xl flex-shrink-0 transition {{ $chatChannel === 'all' ? 'bg-slate-900 text-white' : 'hover:bg-slate-100 text-slate-700' }}">
                 <span class="w-8 h-8 rounded-full bg-main text-slate-900 flex items-center justify-center text-[10px] font-bold flex-shrink-0">ALL</span>
                 <span class="text-[11px] font-semibold truncate">Semua</span>
             </a>
@@ -347,7 +347,7 @@
                 @endphp
                 <a href="{{ route('dashboard', array_merge(request()->query(), ['chat_channel' => $cRoleVal])) }}#team-chat"
                    title="{{ $contact->name }} ({{ $contact->roleEnum()->label() }})"
-                   class="flex items-center gap-2 p-2 rounded-2xl transition {{ $activeChan ? 'bg-slate-900 text-white' : 'hover:bg-slate-100 text-slate-700' }}">
+                   class="flex items-center gap-2 p-2 rounded-2xl flex-shrink-0 transition {{ $activeChan ? 'bg-slate-900 text-white' : 'hover:bg-slate-100 text-slate-700' }}">
                     <span class="w-8 h-8 rounded-full bg-indigo-100 text-indigo-700 flex items-center justify-center text-[10px] font-bold flex-shrink-0">
                         {{ strtoupper(substr($contact->name, 0, 2)) }}
                     </span>
@@ -359,9 +359,9 @@
             @endforeach
         </div>
 
-        <!-- Chat Messages + Input -->
-        <div class="lg:col-span-10 flex flex-col justify-between">
-            <div class="p-5 space-y-3 max-h-72 overflow-y-auto bg-[#f8fafc]">
+        <!-- Right Chat Panel (Matched 1:1 Height with Left Role Sidebar) -->
+        <div class="flex-1 min-w-0 flex flex-col h-[360px] lg:h-full min-h-0">
+            <div id="team-chat-messages" class="flex-1 min-h-0 p-5 space-y-3 overflow-y-auto bg-[#f8fafc]">
                 @forelse($workspace['chat_messages'] as $msg)
                     @php
                         $isMine = $msg->sender_id === $user?->id;
@@ -382,11 +382,11 @@
                         </div>
                     </div>
                 @empty
-                    <div class="text-center text-xs text-slate-400 py-8">Belum ada pesan untuk peran ini.</div>
+                    <div class="h-full flex items-center justify-center text-center text-xs text-slate-400 py-8">Belum ada pesan untuk peran ini.</div>
                 @endforelse
             </div>
 
-            <form method="POST" action="{{ route('workspace.chat.store') }}" class="p-3.5 border-t border-slate-100 bg-white flex flex-wrap items-center gap-2 text-xs">
+            <form method="POST" action="{{ route('workspace.chat.store') }}" class="flex-shrink-0 p-3.5 border-t border-slate-100 bg-white flex flex-wrap items-center gap-2 text-xs">
                 @csrf
                 <select name="target_role" class="rounded-full border border-slate-200 bg-[#f4f6f9] px-3 py-2 font-semibold text-slate-700 focus:outline-none">
                     <option value="all">Ke: Semua Tim</option>

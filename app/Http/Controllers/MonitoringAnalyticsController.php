@@ -530,7 +530,7 @@ class MonitoringAnalyticsController extends Controller
             $consumptionVal = (float) UnitConsumption::query()
                 ->with('item')
                 ->where('hospital_unit_id', $unit->id)
-                ->whereBetween('consumed_at', [$fromDt, $toDt])
+                ->whereBetween('consumption_date', [$fromDt, $toDt])
                 ->get()
                 ->sum(fn ($c) => $c->quantity * ($c->item?->standard_cost ?? 0));
 
@@ -608,7 +608,7 @@ class MonitoringAnalyticsController extends Controller
                 $consVal = (float) UnitConsumption::query()
                     ->with('item')
                     ->where('hospital_unit_id', $unit->id)
-                    ->whereBetween('consumed_at', [$fromDt, $toDt])
+                    ->whereBetween('consumption_date', [$fromDt, $toDt])
                     ->get()
                     ->sum(fn ($c) => $c->quantity * ($c->item?->standard_cost ?? 0));
 
@@ -647,14 +647,14 @@ class MonitoringAnalyticsController extends Controller
         $reversals = InventoryTransaction::query()
             ->with(['creator', 'lines.item'])
             ->where('transaction_type', 'reversal')
-            ->orderByDesc('transaction_at')
+            ->orderByDesc('transaction_date')
             ->limit(25)
             ->get();
 
         $withdrawals = InventoryTransaction::query()
             ->with(['creator', 'lines.item.baseUnit'])
-            ->whereIn('transaction_type', ['issue_to_unit', 'unit_consumption', 'warehouse_transfer_out', 'adjustment_out'])
-            ->orderByDesc('transaction_at')
+            ->whereIn('transaction_type', ['dispatch', 'issue_to_unit', 'unit_consumption', 'warehouse_transfer_out', 'adjustment_out', 'opname_adjustment'])
+            ->orderByDesc('transaction_date')
             ->limit(30)
             ->get();
 
@@ -664,9 +664,13 @@ class MonitoringAnalyticsController extends Controller
                 'update_purchase_price',
                 'reverse_transaction',
                 'approve_adjustment',
+                'approve_stock_adjustment',
+                'quarantine_batch',
                 'create_item',
                 'toggle_item_status',
+                'update_item_status',
                 'update_user_role',
+                'update_user_rbac',
             ])
             ->orderByDesc('created_at')
             ->limit(30)
